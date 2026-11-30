@@ -43,6 +43,10 @@ Done when every number you are about to draw is either surveyed, derived from a 
 
 Write a generator that imports `scripts/floorplan.py` and states the geometry as named constants in centimetres, so the numbers read back against the survey. Build walls, doors, windows, joinery, furniture, dimension chains, the title block and a scale bar.
 
+Furniture and fixtures come from the catalogue, not from rectangles you invent. `STENCILS` in `scripts/floorplan.py` maps each item to the draw.io Floorplans stencil that draws it, at its standard metric footprint, so `stencil(sheet, "Bathtub", x, y)` places a real bathtub at 170 × 75 cm. Reach for a plain rectangle only when the survey gives a size the catalogue has no entry for, and when you do, label it with that size.
+
+`scripts/make_library.py` builds the same catalogue into a draw.io shape library, for dragging shapes onto a sheet by hand.
+
 Hold these conventions:
 
 - Internal faces carry the surveyed dimensions. Wall thickness is usually an assumption, so draw it outward from the internal face and the survey stays exact.

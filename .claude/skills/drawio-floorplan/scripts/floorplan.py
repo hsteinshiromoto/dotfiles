@@ -413,3 +413,97 @@ def measure(svg_path: str, scale: int = 25, wall_cm: float = 10.0) -> tuple[floa
     span_x = max(r[0] + r[2] for r in rects) - min(r[0] for r in rects)
     span_y = max(r[1] + r[3] for r in rects) - min(r[1] for r in rects)
     return (span_x / per_cm - 2 * wall_cm, span_y / per_cm - 2 * wall_cm)
+
+
+# Canonical furniture and fixture footprints in centimetres, each mapped to the
+# draw.io Floorplans stencil that draws it. Sizes follow standard metric joinery
+# and sanitaryware. A None stencil is drawn as a plain labelled rectangle.
+STENCILS: dict[str, tuple[str | None, float, float]] = {
+    # bedroom
+    "Bed single": ("bed_single", 90.0, 200.0),
+    "Bed double": ("bed_double", 140.0, 200.0),
+    "Bed king": ("bed_double", 180.0, 200.0),
+    "Dresser": ("dresser", 100.0, 50.0),
+    "Bookcase": ("bookcase", 80.0, 30.0),
+    "Wardrobe 100": (None, 100.0, 60.0),
+    "Wardrobe 150": (None, 150.0, 60.0),
+    # living
+    "Sofa 2 seat": ("sofa", 160.0, 90.0),
+    "Sofa 3 seat": ("couch", 210.0, 90.0),
+    "Armchair": ("chair", 45.0, 45.0),
+    "Dining table 4": ("table_4", 120.0, 80.0),
+    "Dining table 6": ("table_2", 160.0, 90.0),
+    "Coffee table": ("table", 90.0, 50.0),
+    "TV": ("flat_tv", 120.0, 10.0),
+    "Plant": ("plant", 40.0, 40.0),
+    "Fireplace": ("fireplace", 120.0, 30.0),
+    # study
+    "Desk": (None, 140.0, 70.0),
+    "Desk corner": ("desk_corner", 160.0, 160.0),
+    "Office chair": ("office_chair", 60.0, 60.0),
+    # bathroom
+    "Toilet": ("toilet", 40.0, 70.0),
+    "Basin": ("sink_1", 55.0, 45.0),
+    "Basin double": ("sink_double", 120.0, 45.0),
+    "Bathtub": ("bathtub", 170.0, 75.0),
+    "Shower": ("shower", 90.0, 90.0),
+    # kitchen and laundry
+    "Refrigerator": ("refrigerator", 60.0, 65.0),
+    "Cooktop": ("range_1", 60.0, 60.0),
+    "Kitchen sink": ("sink_2", 80.0, 60.0),
+    "Washing machine": ("washing_machine", 60.0, 60.0),
+    "Dryer": ("drying_machine", 60.0, 60.0),
+}
+
+
+def stencil_style(name: str) -> str:
+    """Return the style string for a named entry in STENCILS.
+
+    Example:
+        >>> stencil_style("Toilet").startswith("shape=mxgraph.floorplan.toilet")
+        True
+    """
+    shape = STENCILS[name][0]
+    skin = "fillColor=#F2F2F2;strokeColor=#808080;"
+    if shape is None:
+        return FURN
+    return f"shape=mxgraph.floorplan.{shape};html=1;{skin}"
+
+
+def stencil(sheet: Sheet, name: str, x: float, y: float, rotate: int = 0, label: str = "") -> str:
+    """Place a catalogue item at its canonical size, in centimetres.
+
+    `rotate` turns the footprint in 90 degree steps; its width and depth swap for
+    90 and 270 so the drawn footprint stays true.
+
+    Example:
+        >>> _ = stencil(new_sheet(), "Bathtub", 0, 0)
+    """
+    _, w, d = STENCILS[name]
+    if rotate % 180:
+        w, d = d, w
+    style = stencil_style(name) + (f"rotation={rotate};" if rotate else "")
+    if STENCILS[name][0] is None:
+        return (
+            wardrobe(sheet, x, y, w, d, label or name)
+            if "Wardrobe" in name
+            else box(sheet, x, y, w, d, style, label or f"{name}<br>{w:g} × {d:g}")
+        )
+    return box(sheet, x, y, w, d, style, label)
+
+
+def wardrobe(sheet: Sheet, x: float, y: float, w: float, d: float, label: str = "") -> str:
+    """Draw a wardrobe as a carcass with two sliding panels on its front face.
+
+    draw.io's Floorplans set has no wardrobe, so this is drawn from primitives.
+    The front face is the south side; rotate the result to face another way.
+
+    Example:
+        >>> _ = wardrobe(new_sheet(), 0, 0, 100, 60)
+    """
+    door = 8.5
+    carcass = box(sheet, x, y, w, d - door, FURN, label or f"Wardrobe<br>{w:g} × {d:g}")
+    half = w / 2
+    box(sheet, x, y + d - door, half + 5, door / 2, PANEL_BACK)
+    box(sheet, x + half - 5, y + d - door / 2, half + 5, door / 2, PANEL_FRONT)
+    return carcass
