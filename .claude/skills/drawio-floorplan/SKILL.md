@@ -53,6 +53,8 @@ Hold these conventions:
 - Blue is surveyed, orange is assumed. Every orange figure earns a numbered note saying what was not measured.
 - Notes also carry each conflict the survey left behind, and anything the true sizes expose, such as joinery that overruns the opening it sits beside.
 - Furniture positions along a wall are usually unmeasured. Anchor them to something, dimension the anchor in orange, and note it.
+- A label sits at the centre of its shape, so anything drawn on top of that shape hides it. Where a stencil sits on a labelled rectangle, as a computer does on a desk, align the label to an edge and confirm it in the render. Every size already on the sheet stays on the sheet.
+- Carry the names the survey uses. Renaming a space loses the only record of what the person who measured it calls that room.
 
 Done when the script runs and the render shows no element overlapping another it should not.
 
