@@ -6,7 +6,7 @@ centimetres, then save it as a `.drawio` file and export an editable SVG.
 
 Example:
     >>> sheet = new_sheet(scale=25)
-    >>> wall(sheet, 0, -10, 400, 10)
+    >>> _ = wall(sheet, 0, -10, 400, 10)
     >>> _ = save(sheet, "/tmp/plan.drawio", "Plan 1:25")
 """
 
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import html
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 CM_PER_UNIT = 2.54 / 96  # one draw.io unit at 100% is 1/96 inch
 
@@ -48,7 +48,6 @@ class Sheet:
         wall: wall thickness in centimetres.
         jamb: door jamb thickness in centimetres.
         cells: accumulated mxCell XML fragments.
-        n: counter behind generated cell ids.
     """
 
     scale: int = 25
@@ -57,7 +56,6 @@ class Sheet:
     wall: float = 10.0
     jamb: float = 4.0
     cells: list[str] = field(default_factory=list)
-    n: int = 0
 
 
 def new_sheet(**kwargs: object) -> Sheet:
@@ -68,6 +66,25 @@ def new_sheet(**kwargs: object) -> Sheet:
         50
     """
     return Sheet(**kwargs)  # type: ignore[arg-type]
+
+
+def at(sheet: Sheet, dx: float, dy: float) -> Sheet:
+    """Return a view of `sheet` whose centimetre origin is moved by (dx, dy) cm.
+
+    Composing rooms onto one sheet: pick one room's coordinates as master, then
+    draw each other room through a view, in that room's own coordinates. The view
+    shares the master's cell list, so everything drawn through it lands on the one
+    sheet and `save()` still takes the master.
+
+    Example:
+        >>> master = new_sheet()
+        >>> view = at(master, -9.0, 304.7)
+        >>> _ = wall(view, 0, 0, 100, 10)
+        >>> len(master.cells)
+        1
+    """
+    ox, oy = sheet.origin
+    return replace(sheet, origin=(ox + u(sheet, dx), oy + u(sheet, dy)))
 
 
 def u(sheet: Sheet, cm: float) -> float:
@@ -83,12 +100,14 @@ def u(sheet: Sheet, cm: float) -> float:
 def _cid(sheet: Sheet) -> str:
     """Return the next unique cell id.
 
+    Counted off the cell list rather than a field, so a view made by `at()` keeps
+    numbering from where the master left off instead of restarting and colliding.
+
     Example:
         >>> _cid(new_sheet())
         'c1'
     """
-    sheet.n += 1
-    return f"c{sheet.n}"
+    return f"c{len(sheet.cells) + 1}"
 
 
 def _esc(text: object) -> str:
@@ -424,6 +443,10 @@ def measure(svg_path: str, scale: int = 25, wall_cm: float = 10.0) -> tuple[floa
 
     Feed this the SVG, never the `.drawio`: group offsets and rotations are only
     resolved in the export. Compare the result against the surveyed overall.
+
+    This spans all the poché on the sheet, so on a composite of several rooms it
+    returns the whole footprint less two wall thicknesses, which is nobody's room.
+    Verify a composite against its single-room sheets and its overall arithmetic.
 
     Example:
         >>> measure  # doctest: +ELLIPSIS

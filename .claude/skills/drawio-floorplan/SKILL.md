@@ -1,6 +1,6 @@
 ---
 name: drawio-floorplan
-description: Architectural floor plans, drawn to scale in draw.io. Use whenever a floor plan is created, whenever an existing plan or survey sketch is updated, refined or re-scaled, or whenever dimensions must be read out of a .drawio or .svg sheet. Covers rooms, walls, doors, windows and furniture layouts.
+description: Architectural floor plans, drawn to scale in draw.io. Use whenever a floor plan is created, whenever an existing plan or survey sketch is updated, refined or re-scaled, whenever several room plans are composed into one sheet, or whenever dimensions must be read out of a .drawio or .svg sheet. Covers rooms, walls, doors, windows and furniture layouts.
 ---
 
 # draw.io floor plans
@@ -71,3 +71,22 @@ Export one editable SVG per room with `-e`, which embeds the whole model in the 
 Ship the SVG alone. A `.drawio` beside it is a second copy of one model, and the two drift the moment someone edits only one.
 
 Done when the SVG carries the model, and the room has exactly one file.
+
+## 8. Compose, once several rooms exist
+
+Two finished sheets can be joined into one. Run this only when each room already passes step 6 on its own, because a composite inherits every error in its parts and hides them behind a bigger drawing.
+
+**Join on a feature both surveys describe, never on where the rooms look like they sit.** A door between two rooms appears on both sheets, each in its own coordinates, and matching it fixes the offset exactly. Take one room's coordinates as master and compute the other's offset from that shared feature: the x offset from the feature's position in each sheet, the y offset from the wall they share, remembering that one wall is one thickness and not two.
+
+Draw the other room through `at(sheet, dx, dy)`, which returns a view of the master with a shifted centimetre origin. The view shares the master's cell list, so everything drawn through it lands on the one sheet, every helper takes it in that room's own coordinates, and `save()` still takes the master.
+
+Hold these as well:
+
+- **Each shared element is drawn once.** The wall between two rooms belongs to both surveys and goes on the sheet a single time, as does the door through it. Drawing it twice doubles the poché and corrupts any measurement taken off the render.
+- **A room nobody surveyed is not drawn.** Mark the way through to it and leave it empty. A composite that invents geometry asserts something no one measured.
+- **Overall dimensions only.** Each room's own sheet already carries its chains; repeating them here makes the sheet unreadable. Give each room its name, its internal size and its area.
+- **Re-check the page.** A composite is a different shape from its parts and usually wants a different sheet, often the same scale turned portrait. Door swings project their own clear width beyond the wall, so add those to the extent before choosing.
+
+A correct join predicts something nobody measured. Where an unmeasured edge of one room lands against a surveyed feature of the other, the two surveys agree independently, and that agreement is the proof the offsets are right. State the residual in centimetres.
+
+Done when the join rests on a shared feature, every shared element appears once, and you have stated either the independent agreement the join produced or that it produced none.
