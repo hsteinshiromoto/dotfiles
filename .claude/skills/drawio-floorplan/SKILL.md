@@ -1,0 +1,67 @@
+---
+name: drawio-floorplan
+description: Draw architectural floor plans to scale in draw.io from measured surveys. Use to redraw a dimensioned sketch to scale, to plot room measurements as a plan, or to read the dimensions out of a .drawio or .svg sheet.
+---
+
+# draw.io floor plans
+
+A **survey** is a sketch carrying real measurements. It is almost never to scale: the numbers are true, the geometry is decoration. One survey routinely draws the same centimetre at three different pixel sizes. Turn it into a plan where every drawn length is its real length.
+
+A **chain** is a run of dimensions along one side. It **closes** when its segments sum to that side's surveyed overall. A chain that closes is your proof you read the survey correctly; nothing else is. Closing the chains is the work, and everything downstream is bookkeeping.
+
+Helpers live in `scripts/floorplan.py`. Read [`REFERENCE.md`](REFERENCE.md) for extracting an embedded model, verifying a stencil, and the CLI invocations.
+
+## 1. Read the survey
+
+Extract the model and pair every dimension label with the edge it measures. Resolve what each one spans in the drawing: a wall run, a door assembly, a window, a clearance between two objects.
+
+Done when every label in the file sits in a table beside the span it measures, in centimetres.
+
+## 2. Test the scale
+
+Divide each dimension edge's pixel length by its label. Report the spread.
+
+Done when you can state the ratio range and therefore whether the sheet is to scale.
+
+## 3. Close the chains
+
+Walk each side as a chain and sum it against that side's overall. Do the same for depth. Derived quantities fall out of the arithmetic: a corridor depth nobody measured is the overall minus the part that was.
+
+Treat a chain that closes to within a rounding difference as closed, and say what the difference is. Treat a chain that misses by more as open, and carry the gap into step 4 by name.
+
+Done when every side either closes or has its gap stated in centimetres.
+
+## 4. Ask about the gaps
+
+For each open gap, work out whether two readings of it produce materially different drawings. Where they do, ask with AskUserQuestion, offering the readings as options and naming what each does to the outline. Where a convention from a neighbouring sheet settles it, propose that and say so.
+
+Two gaps recur. A door figure is either the assembly outside-to-outside or the clear opening, and the two differ by twice the jamb. An undimensioned run can often be derived from the chain that contains it once everything else in that chain is known.
+
+Done when every number you are about to draw is either surveyed, derived from a chain that closes, or confirmed by the user.
+
+## 5. Draw it
+
+Write a generator that imports `scripts/floorplan.py` and states the geometry as named constants in centimetres, so the numbers read back against the survey. Build walls, doors, windows, joinery, furniture, dimension chains, the title block and a scale bar.
+
+Hold these conventions:
+
+- Internal faces carry the surveyed dimensions. Wall thickness is usually an assumption, so draw it outward from the internal face and the survey stays exact.
+- Blue is surveyed, orange is assumed. Every orange figure earns a numbered note saying what was not measured.
+- Notes also carry each conflict the survey left behind, and anything the true sizes expose, such as joinery that overruns the opening it sits beside.
+- Furniture positions along a wall are usually unmeasured. Anchor them to something, dimension the anchor in orange, and note it.
+
+Done when the script runs and the render shows no element overlapping another it should not.
+
+## 6. Verify
+
+Call `measure()` on the exported SVG and compare it to the surveyed overall. This reads the wall poché back out of the render, so it tests the drawing rather than your intent.
+
+Done when the internal envelope equals the survey, and the furniture footprints equal their labels.
+
+## 7. Ship
+
+Export one editable SVG per room with `-e`, which embeds the whole model in the file's `content` attribute. draw.io opens and edits that SVG directly and keeps the embed on save.
+
+Ship the SVG alone. A `.drawio` beside it is a second copy of one model, and the two drift the moment someone edits only one.
+
+Done when the SVG carries the model, and the room has exactly one file.

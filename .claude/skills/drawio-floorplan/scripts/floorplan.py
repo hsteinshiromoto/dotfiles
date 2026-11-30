@@ -1,0 +1,415 @@
+#!/usr/bin/env python3
+"""Helpers for drawing measured architectural floor plans to scale in draw.io.
+
+Build a sheet, add walls, doors, windows, furniture and dimension chains in
+centimetres, then save it as a `.drawio` file and export an editable SVG.
+
+Example:
+    >>> sheet = new_sheet(scale=25)
+    >>> wall(sheet, 0, -10, 400, 10)
+    >>> _ = save(sheet, "/tmp/plan.drawio", "Plan 1:25")
+"""
+
+from __future__ import annotations
+
+import html
+import re
+from dataclasses import dataclass, field
+
+CM_PER_UNIT = 2.54 / 96  # one draw.io unit at 100% is 1/96 inch
+
+SURVEYED = "#0066CC"  # measured on site
+ASSUMED = "#B35A00"  # inferred, and said so on the sheet
+
+POCHE = "rounded=0;html=1;fillColor=#595959;strokeColor=#262626;strokeWidth=1;"
+HATCH = "rounded=0;html=1;fillColor=#FFFFFF;strokeColor=#262626;fillStyle=hatch;strokeWidth=1;"
+GLASS = "rounded=0;html=1;fillColor=#FFFFFF;strokeColor=#262626;strokeWidth=1;"
+FURN = (
+    "rounded=0;html=1;fillColor=#F2F2F2;strokeColor=#808080;verticalAlign=middle;"
+    "align=center;fontSize=8;fontColor=#404040;whiteSpace=wrap;"
+)
+PANEL_FRONT = "rounded=0;html=1;fillColor=#A6A6A6;strokeColor=#262626;strokeWidth=1;"
+PANEL_BACK = "rounded=0;html=1;fillColor=#D9D9D9;strokeColor=#262626;strokeWidth=1;"
+SWING = "html=1;fillColor=none;strokeColor=#262626;strokeWidth=1;"
+WITNESS = "endArrow=none;dashed=1;html=1;strokeColor=#BFBFBF;strokeWidth=1;"
+OPENING = "endArrow=none;dashed=1;dashPattern=8 6;html=1;strokeWidth=3;"
+TEXT = "text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;"
+HAIRLINE = "endArrow=none;html=1;strokeColor=#262626;strokeWidth=1;"
+
+
+@dataclass
+class Sheet:
+    """A single drawing sheet.
+
+    Attributes:
+        scale: denominator of the drawing scale, so 25 means 1:25.
+        page: page size in draw.io units; (1654, 1169) is A3 landscape.
+        origin: page position of internal coordinate (0, 0).
+        wall: wall thickness in centimetres.
+        jamb: door jamb thickness in centimetres.
+        cells: accumulated mxCell XML fragments.
+        n: counter behind generated cell ids.
+    """
+
+    scale: int = 25
+    page: tuple[float, float] = (1654.0, 1169.0)
+    origin: tuple[float, float] = (105.0, 315.0)
+    wall: float = 10.0
+    jamb: float = 4.0
+    cells: list[str] = field(default_factory=list)
+    n: int = 0
+
+
+def new_sheet(**kwargs: object) -> Sheet:
+    """Create a sheet, overriding any Sheet field by keyword.
+
+    Example:
+        >>> new_sheet(scale=50).scale
+        50
+    """
+    return Sheet(**kwargs)  # type: ignore[arg-type]
+
+
+def u(sheet: Sheet, cm: float) -> float:
+    """Convert centimetres to draw.io units at the sheet's scale.
+
+    Example:
+        >>> round(u(new_sheet(scale=25), 100), 4)
+        151.1811
+    """
+    return cm / (sheet.scale * CM_PER_UNIT)
+
+
+def _cid(sheet: Sheet) -> str:
+    """Return the next unique cell id.
+
+    Example:
+        >>> _cid(new_sheet())
+        'c1'
+    """
+    sheet.n += 1
+    return f"c{sheet.n}"
+
+
+def _esc(text: object) -> str:
+    """Escape a value for an XML attribute.
+
+    Example:
+        >>> _esc("a<b")
+        'a&lt;b'
+    """
+    return html.escape(str(text), quote=True)
+
+
+def page_box(sheet: Sheet, px: float, py: float, pw: float, ph: float, style: str, label: str = "") -> str:
+    """Place a vertex in page units. Use `<br>` in labels; `\\n` does not break.
+
+    Example:
+        >>> _ = page_box(new_sheet(), 0, 0, 10, 10, TEXT, "hi")
+    """
+    i = _cid(sheet)
+    sheet.cells.append(
+        f'<mxCell id="{i}" value="{_esc(label)}" style="{style}" vertex="1" parent="1">'
+        f'<mxGeometry x="{px:.2f}" y="{py:.2f}" width="{pw:.2f}" height="{ph:.2f}" as="geometry"/>'
+        f"</mxCell>"
+    )
+    return i
+
+
+def box(sheet: Sheet, x: float, y: float, w: float, h: float, style: str, label: str = "") -> str:
+    """Place a vertex sized in centimetres, relative to internal (0, 0).
+
+    Example:
+        >>> _ = box(new_sheet(), 0, 0, 10, 10, POCHE)
+    """
+    ox, oy = sheet.origin
+    return page_box(sheet, ox + u(sheet, x), oy + u(sheet, y), u(sheet, w), u(sheet, h), style, label)
+
+
+def page_line(sheet: Sheet, x1: float, y1: float, x2: float, y2: float, style: str) -> str:
+    """Draw an edge between two page-unit points.
+
+    Example:
+        >>> _ = page_line(new_sheet(), 0, 0, 10, 0, WITNESS)
+    """
+    i = _cid(sheet)
+    sheet.cells.append(
+        f'<mxCell id="{i}" style="{style}" edge="1" parent="1">'
+        f'<mxGeometry relative="1" as="geometry">'
+        f'<mxPoint x="{x1:.2f}" y="{y1:.2f}" as="sourcePoint"/>'
+        f'<mxPoint x="{x2:.2f}" y="{y2:.2f}" as="targetPoint"/></mxGeometry></mxCell>'
+    )
+    return i
+
+
+def line(sheet: Sheet, x1: float, y1: float, x2: float, y2: float, style: str) -> str:
+    """Draw an edge between two points given in centimetres.
+
+    Example:
+        >>> _ = line(new_sheet(), 0, 0, 100, 0, HAIRLINE)
+    """
+    ox, oy = sheet.origin
+    return page_line(
+        sheet,
+        ox + u(sheet, x1),
+        oy + u(sheet, y1),
+        ox + u(sheet, x2),
+        oy + u(sheet, y2),
+        style,
+    )
+
+
+def wall(sheet: Sheet, x: float, y: float, w: float, h: float) -> str:
+    """Draw a run of wall poché in centimetres.
+
+    Example:
+        >>> _ = wall(new_sheet(), 0, -10, 400, 10)
+    """
+    return box(sheet, x, y, w, h, POCHE)
+
+
+def furniture(sheet: Sheet, x: float, y: float, w: float, h: float, label: str) -> str:
+    """Draw a furniture or joinery footprint at its true size.
+
+    Example:
+        >>> _ = furniture(new_sheet(), 0, 0, 210, 140, "Sofa<br>210 × 140")
+    """
+    return box(sheet, x, y, w, h, FURN, label)
+
+
+DOOR_STENCIL = {
+    ("north", "west"): "shape=mxgraph.floorplan.doorRight;rotation=180;",
+    ("north", "east"): "shape=mxgraph.floorplan.doorLeft;rotation=180;",
+    ("south", "east"): "shape=mxgraph.floorplan.doorRight;",
+    ("south", "west"): "shape=mxgraph.floorplan.doorLeft;",
+}
+"""Swing and hinge to stencil. Verified by export; `flipH`/`flipV` are ignored here."""
+
+
+def door_h(sheet: Sheet, x0: float, x1: float, y_wall: float, swing: str = "north", hinge: str = "west") -> None:
+    """Draw a door in a horizontal wall, dimensioned outside-to-outside.
+
+    `x0`/`x1` bound the whole assembly and `y_wall` is the wall's north face.
+    `swing` is "north" or "south", `hinge` is "west" or "east".
+
+    shortcut: horizontal walls only; for a door in a vertical wall, probe the
+    stencil orientations first and add a `door_v` beside this.
+
+    Example:
+        >>> door_h(new_sheet(), 0, 90, 100, "north", "east")
+    """
+    j, t = sheet.jamb, sheet.wall
+    box(sheet, x0, y_wall, j, t, HATCH)
+    box(sheet, x1 - j, y_wall, j, t, HATCH)
+    clear = (x1 - j) - (x0 + j)
+    y0 = y_wall - clear if swing == "north" else y_wall + t
+    box(sheet, x0 + j, y0, clear, clear, DOOR_STENCIL[(swing, hinge)] + SWING)
+
+
+def window_h(sheet: Sheet, x0: float, x1: float, y_wall: float) -> None:
+    """Draw a window in a horizontal wall run.
+
+    Example:
+        >>> window_h(new_sheet(), 0, 50, 0)
+    """
+    box(sheet, x0, y_wall, x1 - x0, sheet.wall, GLASS)
+    line(sheet, x0, y_wall + sheet.wall / 2, x1, y_wall + sheet.wall / 2, HAIRLINE)
+
+
+def window_v(sheet: Sheet, y0: float, y1: float, x_wall: float) -> None:
+    """Draw a window in a vertical wall run.
+
+    Example:
+        >>> window_v(new_sheet(), 0, 50, 0)
+    """
+    box(sheet, x_wall, y0, sheet.wall, y1 - y0, GLASS)
+    line(sheet, x_wall + sheet.wall / 2, y0, x_wall + sheet.wall / 2, y1, HAIRLINE)
+
+
+def sliding_v(sheet: Sheet, x: float, y0: float, y1: float, depth: float) -> None:
+    """Draw two overlapping sliding panels on a vertical face, as for a wardrobe.
+
+    Example:
+        >>> sliding_v(new_sheet(), 0, 0, 200, 8.5)
+    """
+    half = (y1 - y0) / 2
+    box(sheet, x + depth / 2, y0, depth / 2, half + 10, PANEL_FRONT)
+    box(sheet, x, y0 + half - 10, depth / 2, half + 10, PANEL_BACK)
+
+
+def dim(
+    sheet: Sheet,
+    a: float,
+    b: float,
+    at: float,
+    horiz: bool,
+    text: str,
+    wfrom: float,
+    colour: str = SURVEYED,
+    witness: bool = True,
+) -> None:
+    """Draw one dimension of a chain, between centimetre positions a and b.
+
+    `at` is the page coordinate of the dimension line itself. `wfrom` is the
+    centimetre coordinate of the face the witness lines run back to.
+
+    Example:
+        >>> dim(new_sheet(), 0, 100, 60, True, "100", wfrom=0)
+    """
+    ox, oy = sheet.origin
+    style = f"endArrow=classic;startArrow=classic;html=1;rounded=0;strokeColor={colour};endSize=4;startSize=4;"
+    if horiz:
+        page_line(sheet, ox + u(sheet, a), at, ox + u(sheet, b), at, style)
+        mid = (ox + u(sheet, a) + ox + u(sheet, b)) / 2
+        page_box(
+            sheet, mid - 30, at - 8, 60, 16, f"{TEXT}fontSize=9;fontColor={colour};labelBackgroundColor=#FFFFFF;", text
+        )
+        if witness:
+            back = 8 if at < oy + u(sheet, wfrom) else -8
+            for pos in (a, b):
+                page_line(sheet, ox + u(sheet, pos), oy + u(sheet, wfrom), ox + u(sheet, pos), at + back, WITNESS)
+    else:
+        page_line(sheet, at, oy + u(sheet, a), at, oy + u(sheet, b), style)
+        mid = (oy + u(sheet, a) + oy + u(sheet, b)) / 2
+        page_box(
+            sheet, at - 30, mid - 8, 60, 16, f"{TEXT}fontSize=9;fontColor={colour};labelBackgroundColor=#FFFFFF;", text
+        )
+        if witness:
+            back = 8 if at < ox + u(sheet, wfrom) else -8
+            for pos in (a, b):
+                page_line(sheet, ox + u(sheet, wfrom), oy + u(sheet, pos), at + back, oy + u(sheet, pos), WITNESS)
+
+
+def chain(
+    sheet: Sheet,
+    start: float,
+    runs: list[tuple[float, str]],
+    at: float,
+    horiz: bool,
+    wfrom: float,
+    colour: str = SURVEYED,
+) -> float:
+    """Draw a whole dimension chain from `start`, returning where it ends.
+
+    Compare the return value against the surveyed overall: equal means the chain
+    closes.
+
+    Example:
+        >>> chain(new_sheet(), 0, [(60, "60"), (40, "40")], 60, True, wfrom=0)
+        100
+    """
+    pos = start
+    for length, text in runs:
+        dim(sheet, pos, pos + length, at, horiz, text, wfrom, colour)
+        pos += length
+    return pos
+
+
+def title_block(
+    sheet: Sheet,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    title: str,
+    subtitles: list[str],
+    notes: list[str],
+) -> None:
+    """Draw the title block, with notes laid out in two columns.
+
+    Example:
+        >>> title_block(new_sheet(), 0, 0, 800, 200, "PLAN", ["1:25"], ["1. a", "2. b"])
+    """
+    page_box(sheet, x, y, w, h, "rounded=0;html=1;fillColor=none;strokeColor=#262626;")
+    page_box(sheet, x + 16, y + 12, w - 32, 26, f"{TEXT}align=left;fontSize=16;fontStyle=1;", title)
+    for k, sub in enumerate(subtitles):
+        page_box(sheet, x + 16, y + 40 + k * 20, w - 32, 18, f"{TEXT}align=left;fontSize=10;fontColor=#595959;", sub)
+    page_line(sheet, x, y + 86, x + w, y + 86, HAIRLINE)
+    half = (len(notes) + 1) // 2
+    cols = ["<b>NOTES</b><br>" + "<br>".join(notes[:half]), "<br>" + "<br>".join(notes[half:])]
+    for k, col in enumerate(cols):
+        page_box(
+            sheet,
+            x + 16 + k * (w / 2),
+            y + 92,
+            w / 2 - 32,
+            h - 100,
+            f"{TEXT}align=left;verticalAlign=top;fontSize=9;fontColor=#404040;whiteSpace=wrap;spacing=0;",
+            col,
+        )
+
+
+def scale_bar(sheet: Sheet, x: float, y: float, step: float = 50.0, steps: int = 4) -> None:
+    """Draw a chequered scale bar in page units, labelled in centimetres.
+
+    Example:
+        >>> scale_bar(new_sheet(), 0, 0)
+    """
+    page_box(sheet, x, y - 18, 300, 14, f"{TEXT}align=left;fontSize=9;fontColor=#404040;", "SCALE BAR (cm)")
+    for k in range(steps):
+        fill = "#262626" if k % 2 == 0 else "#FFFFFF"
+        page_box(
+            sheet,
+            x + u(sheet, step * k),
+            y,
+            u(sheet, step),
+            10,
+            f"rounded=0;html=1;fillColor={fill};strokeColor=#262626;",
+        )
+    for k in range(steps + 1):
+        page_box(
+            sheet, x + u(sheet, step * k) - 24, y + 12, 48, 14, f"{TEXT}fontSize=9;fontColor=#404040;", f"{step * k:g}"
+        )
+
+
+def save(sheet: Sheet, path: str, name: str) -> str:
+    """Write the sheet as a `.drawio` file and return the path.
+
+    Example:
+        >>> _ = save(new_sheet(), "/tmp/p.drawio", "Plan")
+    """
+    w, h = sheet.page
+    xml = (
+        '<mxfile host="Claude Code">'
+        f'<diagram name="{_esc(name)}" id="{_esc(name)}">'
+        '<mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" '
+        'connect="1" arrows="1" fold="1" page="1" pageScale="1" '
+        f'pageWidth="{w:g}" pageHeight="{h:g}" math="0" shadow="0">'
+        '<root><mxCell id="0"/><mxCell id="1" parent="0"/>'
+        + "".join(sheet.cells)
+        + "</root></mxGraphModel></diagram></mxfile>"
+    )
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(xml)
+    return path
+
+
+def measure(svg_path: str, scale: int = 25, wall_cm: float = 10.0) -> tuple[float, float]:
+    """Measure an exported SVG's wall poché back to internal centimetres.
+
+    Feed this the SVG, never the `.drawio`: group offsets and rotations are only
+    resolved in the export. Compare the result against the surveyed overall.
+
+    Example:
+        >>> measure  # doctest: +ELLIPSIS
+        <function measure at ...>
+    """
+    with open(svg_path, encoding="utf-8") as fh:
+        text = fh.read()
+    rects = []
+    for m in re.finditer(r"<rect\s([^>]*?)/>", text):
+        a = dict(re.findall(r'(\w[\w-]*)="([^"]*)"', m.group(1)))
+        if a.get("fill", "").lower() != "#595959":
+            continue
+        x, y, w, h = (float(a["x"]), float(a["y"]), float(a["width"]), float(a["height"]))
+        rot = re.search(r"rotate\(([-\d.]+)", a.get("transform", ""))
+        if rot and abs(abs(float(rot.group(1))) - 90) < 1:
+            cx, cy = x + w / 2, y + h / 2
+            x, y, w, h = cx - h / 2, cy - w / 2, h, w
+        rects.append((x, y, w, h))
+    if not rects:
+        raise ValueError(f"no wall poché found in {svg_path}")
+    per_cm = 1 / (scale * CM_PER_UNIT)
+    span_x = max(r[0] + r[2] for r in rects) - min(r[0] for r in rects)
+    span_y = max(r[1] + r[3] for r in rects) - min(r[1] for r in rects)
+    return (span_x / per_cm - 2 * wall_cm, span_y / per_cm - 2 * wall_cm)
