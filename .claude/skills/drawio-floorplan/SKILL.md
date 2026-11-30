@@ -1,6 +1,6 @@
 ---
 name: drawio-floorplan
-description: Draw architectural floor plans to scale in draw.io from measured surveys. Use to redraw a dimensioned sketch to scale, to plot room measurements as a plan, or to read the dimensions out of a .drawio or .svg sheet.
+description: Architectural floor plans, drawn to scale in draw.io. Use whenever a floor plan is created, whenever an existing plan or survey sketch is updated, refined or re-scaled, or whenever dimensions must be read out of a .drawio or .svg sheet. Covers rooms, walls, doors, windows and furniture layouts.
 ---
 
 # draw.io floor plans
