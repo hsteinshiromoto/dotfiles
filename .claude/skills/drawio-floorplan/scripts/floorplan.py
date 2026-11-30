@@ -476,6 +476,7 @@ STENCILS: dict[str, tuple[str | None, float, float]] = {
     "Desk": (None, 140.0, 70.0),
     "Desk corner": ("desk_corner", 160.0, 160.0),
     "Office chair": ("office_chair", 60.0, 60.0),
+    "Laptop": ("laptop", 35.0, 25.0),
     # bathroom
     "Toilet": ("toilet", 40.0, 70.0),
     "Basin": ("sink_1", 55.0, 45.0),
