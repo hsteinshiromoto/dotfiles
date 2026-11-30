@@ -206,24 +206,59 @@ def door_h(sheet: Sheet, x0: float, x1: float, y_wall: float, swing: str = "nort
     box(sheet, x0 + j, y0, clear, clear, DOOR_STENCIL[(swing, hinge)] + SWING)
 
 
-def window_h(sheet: Sheet, x0: float, x1: float, y_wall: float) -> None:
+WINDOW = "shape=mxgraph.floorplan.window;html=1;fillColor=#FFFFFF;strokeColor=#262626;"
+SLIDER = "shape=mxgraph.floorplan.doorSlidingGlass;html=1;fillColor=#FFFFFF;strokeColor=#262626;"
+
+
+def _in_vertical_wall(sheet: Sheet, style: str, x_wall: float, y0: float, y1: float) -> str:
+    """Place a wall-mounted stencil turned into a vertical wall run.
+
+    Rotation keeps the bounding box centre, so the unrotated box is laid out with
+    its width and height swapped about that same centre.
+
+    Example:
+        >>> _ = _in_vertical_wall(new_sheet(), WINDOW, 0, 0, 100)
+    """
+    t = sheet.wall
+    length = y1 - y0
+    cx, cy = x_wall + t / 2, y0 + length / 2
+    return box(sheet, cx - length / 2, cy - t / 2, length, t, style + "rotation=90;")
+
+
+def window_h(sheet: Sheet, x0: float, x1: float, y_wall: float) -> str:
     """Draw a window in a horizontal wall run.
 
     Example:
-        >>> window_h(new_sheet(), 0, 50, 0)
+        >>> _ = window_h(new_sheet(), 0, 50, 0)
     """
-    box(sheet, x0, y_wall, x1 - x0, sheet.wall, GLASS)
-    line(sheet, x0, y_wall + sheet.wall / 2, x1, y_wall + sheet.wall / 2, HAIRLINE)
+    return box(sheet, x0, y_wall, x1 - x0, sheet.wall, WINDOW)
 
 
-def window_v(sheet: Sheet, y0: float, y1: float, x_wall: float) -> None:
+def window_v(sheet: Sheet, y0: float, y1: float, x_wall: float) -> str:
     """Draw a window in a vertical wall run.
 
     Example:
-        >>> window_v(new_sheet(), 0, 50, 0)
+        >>> _ = window_v(new_sheet(), 0, 50, 0)
     """
-    box(sheet, x_wall, y0, sheet.wall, y1 - y0, GLASS)
-    line(sheet, x_wall + sheet.wall / 2, y0, x_wall + sheet.wall / 2, y1, HAIRLINE)
+    return _in_vertical_wall(sheet, WINDOW, x_wall, y0, y1)
+
+
+def sliding_door_h(sheet: Sheet, x0: float, x1: float, y_wall: float) -> str:
+    """Draw a sliding glass door in a horizontal wall run.
+
+    Example:
+        >>> _ = sliding_door_h(new_sheet(), 0, 200, 0)
+    """
+    return box(sheet, x0, y_wall, x1 - x0, sheet.wall, SLIDER)
+
+
+def sliding_door_v(sheet: Sheet, y0: float, y1: float, x_wall: float) -> str:
+    """Draw a sliding glass door in a vertical wall run.
+
+    Example:
+        >>> _ = sliding_door_v(new_sheet(), 0, 200, 0)
+    """
+    return _in_vertical_wall(sheet, SLIDER, x_wall, y0, y1)
 
 
 def sliding_v(sheet: Sheet, x: float, y0: float, y1: float, depth: float) -> None:
