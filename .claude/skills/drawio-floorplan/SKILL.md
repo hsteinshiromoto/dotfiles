@@ -37,6 +37,10 @@ For each open gap, work out whether two readings of it produce materially differ
 
 Two gaps recur. A door figure is either the assembly outside-to-outside or the clear opening, and the two differ by twice the jamb. An undimensioned run can often be derived from the chain that contains it once everything else in that chain is known.
 
+Where a sketch is not to scale, two rooms appearing to line up is a drawing accident until somebody measures it. Treat an apparent alignment as a gap and ask, however deliberate it looks.
+
+A sheet is often only partly surveyed. Draw to scale what closes, outline the rest as not surveyed with its known sizes in a note, and end with the list of runs still to be measured. Deriving those gaps instead puts figures on the drawing that nobody can tell from measured ones once the note is forgotten.
+
 Done when every number you are about to draw is either surveyed, derived from a chain that closes, or confirmed by the user.
 
 ## 5. Draw it
