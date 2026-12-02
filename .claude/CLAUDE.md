@@ -9,6 +9,7 @@ Do not state a mechanism in this file that has not been run once. Every instruct
 At session start:
 - Read the recent git commits for the current branch: `git log --oneline -15`.
 - Read `journal/summary.md` and the newest `journal/YYYY-MM-DD.md`. If the `journal` folder does not exist, create it at the project root.
+- Read the newest `.claude/handovers/*-handover.md`, but only if it was modified in the last 7 days. An older one is about work that has moved on, and stale state read as current is worse than no state at all. Say that you skipped a stale handover, so I never have to guess whether you read one.
 
 Use these as long-term memory.
 

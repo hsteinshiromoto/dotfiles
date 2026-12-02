@@ -55,19 +55,5 @@
     "gitlab",
     "mcp-obsidian",
     "mcp-neovim-server"
-  ],
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash $HOME/dotfiles/.claude/hooks/handover.sh",
-            "timeout": 10
-          }
-        ]
-      }
-    ]
-  }
+  ]
 }
