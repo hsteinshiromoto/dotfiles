@@ -105,4 +105,4 @@ Use frontmatter for metadata in markdown files that belong to an Obsidian vault.
 
 ## Finishing up
 
-When the user types `quit` or `exit`, run the `journal` skill before quitting.
+When the user types `quit` or `exit`, run the `journal` skill and then the `handover` skill before quitting. The journal is the durable record of the work; the handover carries the live state of the session to the next one.
