@@ -1,5 +1,9 @@
 # Handover
 
+Summary:
+
+Claude Session Id: <uuid>
+
 The goal of this file is for you to handover this session to a next one.
 Fill the following items below.
 
