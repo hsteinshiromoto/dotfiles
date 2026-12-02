@@ -68,7 +68,13 @@ Done when the script runs and the render shows no element overlapping another it
 
 Call `measure()` on the exported SVG and compare it to the surveyed overall. This reads the wall poché back out of the render, so it tests the drawing rather than your intent.
 
-Done when the internal envelope equals the survey, and the furniture footprints equal their labels.
+**Check that everything connects.** A wall that stops short of the wall it should meet, or a door sitting clear of its opening, is invisible in the numbers and obvious to anyone looking at the sheet. Walk every junction: each wall run ends on another wall, each door and window sits inside a wall, and no room is left open on a side the survey closes. Where a run's length is computed, compute it from the thing it must meet rather than from its own extent, so the join cannot drift.
+
+Doors are the common offender, because a stencil's leaf is not always on the edge of its box. Find the leaf by geometry once per orientation, the way the swing and hinge were established, and place the box from that rather than from where it looks right.
+
+**Count your output against the survey's contents.** End the generator with a check that every named shape and every door in the sketch appears in what it produced, and let it fail rather than ship something incomplete. Count door assemblies, not stencil names: a hinged door is `doorRight` or `doorLeft` depending on the jamb it hangs from.
+
+Done when the internal envelope equals the survey, the furniture footprints equal their labels, every junction closes, and the coverage check passes.
 
 ## 7. Ship
 
