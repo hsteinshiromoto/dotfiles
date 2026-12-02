@@ -15,6 +15,8 @@ Helpers live in `scripts/floorplan.py`. Read [`REFERENCE.md`](REFERENCE.md) for 
 
 Extract the model and pair every dimension label with the edge it measures. Resolve what each one spans in the drawing: a wall run, a door assembly, a window, a clearance between two objects.
 
+Enumerate the sketch's contents before reading any of its dimensions, and enumerate without a filter. Count the shapes, the stencils and the groups, then decide what to draw. Doors are the usual casualty: they carry no dimension and often no value, and they sit inside groups, so a scan of labelled cells never sees them. A coordinate filter meant to skip a finished room will drop whatever else happens to fall inside it.
+
 Done when every label in the file sits in a table beside the span it measures, in centimetres.
 
 ## 2. Test the scale
