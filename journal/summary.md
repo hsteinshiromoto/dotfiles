@@ -2,6 +2,10 @@
 
 A running summary of changes to this repository, newest first.
 
+## 2026-12-03
+
+- **Claude templates moved to `hsteinshiromoto/ai`.** `ProductRequirementsDocument.md`, `PLAN.md` and `DesignThinkingTeam.md` left `.claude/templates/`. The ai repository links them into `~/.claude/templates/`, so `/workflow` and `design-thinking-facilitator` read the same path as before. The `agents` symlink stays for the Notes vault. See [2026-12-03.md](2026-12-03.md).
+
 ## 2026-11-25
 
 - **tmux popups got their colours pinned, because tmux 3.8 started supplying its own.** A `display-popup` on mbp2025 came up a pale grey that matched nothing else, while the same popup elsewhere took the pane background, on identical config. `tmux show -g popup-style` on mbp2025 reported `bg=themedarkgrey,fg=themewhite`, a string that appears in no config file: recent tmux ships a built-in theme and writes its `popup-style` default in those named colours, where tmux 3.2 left the option empty and let the popup inherit the pane. `.tmux.conf` now pins `popup-style`, `popup-border-style` and `popup-border-lines`, so no tmux version or future default theme can move them again. See [2026-11-25.md](2026-11-25.md).
