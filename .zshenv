@@ -23,3 +23,16 @@
 # 	[3] /usr/share/zsh/5.9/functions/compinit:489
 # ---
 typeset -U path fpath
+
+# ---
+# Silence zoxide's startup doctor.
+#
+# `alias cd="z"` (.zshrc:366) routes every cd through __zoxide_z, which calls
+# __zoxide_doctor. The doctor warns when __zoxide_hook is missing from
+# $chpwd_functions. Shells that restore functions and aliases without the hook
+# arrays - Claude Code's shell snapshots, and any `zsh -c` that sources only
+# part of the config - trip it on the first cd, even though .zshrc initialises
+# zoxide last (.zshrc:526) and the interactive shell registers the hook
+# correctly. The check is a false positive here, so turn it off for every zsh.
+# ---
+export _ZO_DOCTOR=0
