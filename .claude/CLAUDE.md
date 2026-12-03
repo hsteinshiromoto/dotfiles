@@ -67,6 +67,9 @@ If you are unsure of the exact syntax for a third-party DSL, config schema or pl
 - `~/.config/nix`: the user's installed software and declarative host configuration. Read its `README.md` to understand the repository. You may read and write here.
 - `~/.config/sops`: the user's secrets, required to install or modify software. Read its `README.md`. Read-only.
 - `~/Projects/dotfiles.linux` (also reachable as `~/dotfiles`, a symlink to the same repo): the user's dotfiles. Read its `README.md`. You may read and write here.
+- `~/Projects/ai`: the user's skills, persona agents, commands and templates. Read its `CLAUDE.md`. You may read and write here. `permissions.additionalDirectories` already covers it, so no session needs a prompt to reach it.
+
+**Never edit a skill, an agent, a command or a template under `~/.claude/`.** Those paths are symlinks into `/nix/store`, which is read-only, so a write fails with EROFS and the error names the store path rather than the repo. Edit `~/Projects/ai` instead, then commit, push, and tell me to run `make build HOST=<host> FLAGS=switch` in `~/.config/nix`. The flake input reads GitHub, so an unpushed commit changes nothing however many times it is rebuilt.
 
 ## Code Development Standards
 
