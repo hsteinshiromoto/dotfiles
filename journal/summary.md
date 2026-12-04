@@ -2,6 +2,10 @@
 
 A running summary of changes to this repository, newest first.
 
+## 2026-12-04
+
+- **The global `CLAUDE.md` moved to `hsteinshiromoto/ai`, and this repository no longer holds any Claude configuration but `settings.local.json` and `workflows/`.** A `/grill-me` interview on `ai` found that the agent workflow still told Claude to spawn `plan-evaluator` and `build-evaluator`, deleted on 2026-12-03, in the same sentence warning that an unknown `subagent_type` fails outright — the same "mechanism nobody ran" class the earlier `llm_council` review named. `~/.claude/CLAUDE.md` is now a Nix store link, so it is read-only and `/reflect` writes global learnings to `~/.claude/rules/*.md` instead. The removal, the restow and the rebuild had to be one step: a dangling symlink leaves a session with no rules at all. See [2026-12-04.md](2026-12-04.md).
+
 ## 2026-12-03
 
 - **Claude templates moved to `hsteinshiromoto/ai`.** `ProductRequirementsDocument.md`, `PLAN.md` and `DesignThinkingTeam.md` left `.claude/templates/`. The ai repository links them into `~/.claude/templates/`, so `/workflow` and `design-thinking-facilitator` read the same path as before. The `agents` symlink stays for the Notes vault. See [2026-12-03.md](2026-12-03.md).
