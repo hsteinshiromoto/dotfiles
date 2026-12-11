@@ -700,3 +700,7 @@ tags
 
 .config/karabiner/automatic_backups
 /.
+.ssh/
+.claude/backups/
+.claude/cache/
+.claude/ide/
