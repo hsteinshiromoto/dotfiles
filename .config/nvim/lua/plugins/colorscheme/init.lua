@@ -72,15 +72,20 @@ return {
 	-- 	end,
 	-- },
 	{
+		-- Installed but never activated. The lualine theme in
+		-- plugins/extras/ui/statusline falls back to the "tokyonight" theme
+		-- this plugin ships, so removing it would break that fallback.
 		"folke/tokyonight.nvim",
+	},
+	{
+		"alibi85/blade-runner.nvim",
 		lazy = false,
 		priority = 1000,
+		-- No opts: every upstream default already suits this setup. Note that
+		-- transparent must stay false, or the Ghostty bloom shader loses the
+		-- #141A28 background it keys off.
 		config = function()
-			require("tokyonight").setup({
-				style = "night",
-			})
-			vim.cmd([[colorscheme tokyonight]])
+			vim.cmd.colorscheme("blade-runner")
 		end,
-		opts = {},
-	}
+	},
 }
