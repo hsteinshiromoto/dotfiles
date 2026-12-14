@@ -3,7 +3,6 @@
   "aerial.nvim": { "branch": "master", "commit": "28fe6e822ae344544c379d60fcb13c9519a1f08a" },
   "atone.nvim": { "branch": "main", "commit": "f0f92d6e639d97e1fa653bc69807ed839c390023" },
   "aws.nvim": { "branch": "main", "commit": "8df8c53138f4202ac07910fa68505684c4d39753" },
-  "blade-runner.nvim": { "branch": "main", "commit": "923e7ee29d7f71cae015054ccf6a194bdce41f4d" },
   "blink.cmp": { "branch": "main", "commit": "35e3923a09ff3db150ceff80004befcbbfa071a0" },
   "blink.lib": { "branch": "main", "commit": "f29d8bac6549bc1e7d699c83f680823d7def98bd" },
   "calendar.nvim": { "branch": "master", "commit": "a1a41cf60171a77b288a8e84ae08c5d4a4e6da38" },
