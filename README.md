@@ -365,7 +365,7 @@ The bloom shader gives neon accents a halo. It reads the pixels on screen and on
 - `window-colorspace = display-p3`. Ghostty's default `srgb` shifts `#141A28`, so the shader no longer recognises it.
 - `background-opacity = 1`. A transparent background breaks the same colour test.
 - Truecolor passthrough in tmux, which `.tmux.conf` sets with `terminal-features ",*:RGB"` and the matching `xterm-ghostty` override. Ghostty starts tmux on launch, so without this the exact hex values never arrive.
-- No tmux pane background. `window-style` and `window-active-style` in `.tmux.conf` paint every pane, which replaces `#141A28` before the shader sees it. This condition is currently unmet: both options carry TokyoNight colours, so the shader never fires inside tmux and the glow is effectively off. To meet it, set `window-active-style` to `fg=terminal,bg=terminal`. It must be `terminal` and not `default`, because in a tmux style `default` means inherit `window-style`, which would dim the active pane along with the rest and leave the shader nothing to find.
+- No tmux pane background on the active pane. `window-style` and `window-active-style` in `.tmux.conf` paint every pane, which replaces `#141A28` before the shader sees it. `window-active-style` is now `fg=terminal,bg=terminal`, which inherits Ghostty's background, so the active pane glows. It must be `terminal` and not `default`, because in a tmux style `default` means inherit `window-style`, which would dim the active pane along with the rest and leave the shader nothing to find. `window-style` stays at a flat `#141622`, so inactive panes are still dim and still do not glow. That is the intended trade: the dim effect marks which pane has focus.
 
 On a non-Retina display, set `BLOOM_SCALE` to `0.5` at the top of both `.glsl` files. To go back to the flat palette, comment out the `custom-shader` lines in `.config/ghostty/config`. The colours stay the same and only the glow goes.
 
@@ -373,7 +373,7 @@ On a non-Retina display, set `BLOOM_SCALE` to `0.5` at the top of both `.glsl` f
 
 Tmux plugins are installed and maintained using TPM. Refer to `.tmux.conf`.
 
-The status bar, panes and copy mode use TokyoNight, hand-copied from `folke/tokyonight.nvim`'s tmux extra rather than sourced from it. The colours live inline in `status-left`, `status-right` and the `window-status-*` formats, where an inline `#[fg=...]` beats `status-style` and `window-status-current-style`, so a theme file cannot recolour the bar on its own.
+The status bar, inactive panes and copy mode use TokyoNight, hand-copied from `folke/tokyonight.nvim`'s tmux extra rather than sourced from it. The active pane is the exception: `window-active-style` is `fg=terminal,bg=terminal` so that it inherits Ghostty's background and the Blade Runner bloom shader can key off it. See the Ghostty section above for why. The colours live inline in `status-left`, `status-right` and the `window-status-*` formats, where an inline `#[fg=...]` beats `status-style` and `window-status-current-style`, so a theme file cannot recolour the bar on its own.
 
 The format strings contain powerline separator glyphs (U+E0B0 to U+E0B3), which do not show up in most tool output. Edit the hex values in place and never retype those lines, or the separators are lost.
 
@@ -381,15 +381,28 @@ The format strings contain powerline separator glyphs (U+E0B0 to U+E0B3), which 
 
 Zsh plugins are installed using `zgenom`. Refer to `.zshrc`
 
+`.zshrc` recolours `zsh-syntax-highlighting` near the end of the file, before the zoxide initialiser. This is not a style preference. The plugin's defaults are ANSI colour names, and in the Blade Runner palette `green`, `yellow`, `cyan` and `magenta` all resolve to colours the bloom shader glows, while `bold` promotes `red` to another one. Left alone, everything typed at the prompt blooms. The replacements were each measured against the shader's classifier.
+
+Two traps if you edit that block. A dim colour is not a safe colour: the shader matches a ray from the background outward, and that ray covers every brightness along its length, so darkening a red keeps it on the red ray. And the block must stay outside the `if ! zgenom saved` branch, which runs only when the init script is regenerated.
+
 ## Starship
 
 `.config/starship.toml` is a symlink to the active theme, not a file of its own. `STARSHIP_CONFIG` is exported by the nix-managed zsh init and points at that same path, so the link is what selects the theme and switching means re-pointing it:
 
     ln -sfn starship_blade_runner.toml ~/dotfiles/.config/starship.toml
 
-The variants beside it are `starship_blade_runner.toml`, `starship_tokyo_night.toml` and `starship_gruvbox.toml`. TokyoNight is active, matching tmux and Neovim. Ghostty is on Blade Runner, so the terminal does not match what runs inside it.
+The variants beside it are `starship_blade_runner.toml`, `starship_tokyo_night.toml` and `starship_gruvbox.toml`. Blade Runner is active, matching Ghostty.
 
-Every variant shares one layout and differs only in hex values. The format strings hold nerd-font icons and powerline separators that do not survive being retyped, so build a new variant by running a hex substitution over a copy of an existing one.
+TokyoNight and Gruvbox share one layout and differ only in hex values. Their format strings hold nerd-font icons and powerline separators that do not survive being retyped, so build a new variant of those two by running a hex substitution over a copy.
+
+Blade Runner is a separate layout and the rules for it are different, because it is written to glow under the bloom shader:
+
+- No background colour anywhere. The shader measures each glyph against the terminal background `#141A28`, so text on a segment background is measured against the wrong base and does not glow. That rules out powerline segments.
+- Every foreground is an exact hex from the shader's own list, which the file's header comment carries. A colour off that list renders fine and glows not at all.
+- Never a named colour. Ghostty sets `bold-is-bright`, which maps a named colour to a palette entry outside the list.
+- Pure ASCII, which is also why it has no icons and no prompt arrow.
+
+Because it holds no glyphs, this one variant can be edited and retyped freely.
 
 ## Favorite Commands
 
