@@ -521,6 +521,37 @@ eval "$(atuin init zsh)"
 # ---
 ZSH_AUTOSUGGEST_STRATEGY=(history)
 
+# ---
+# Colour for Claude Code's shell
+#
+# Claude Code runs every command with stdout on a pipe, so each tool's
+# isatty() check fails and each one turns its own colour off. Measured on
+# 2026-12-14: TERM arrives intact as tmux-256color and NO_COLOR is unset, so
+# neither of those is the cause, and ANSI that does reach the transcript is
+# painted rather than printed literally. The colour is not blocked. It is
+# simply never asked for.
+#
+# These aliases ask for it. CLAUDECODE=1 is set by Claude Code and by nothing
+# else, so an interactive shell, a script and a cron job all keep the
+# behaviour they have today.
+#
+# grep, rg, jq and cat are deliberately absent. Their output is parsed at
+# least as often as it is read, and a colour escape wrapping a line number
+# breaks the next `cut -d:` or `$(...)` that consumes it. Claude passes
+# --color=always to those by hand when the output is for a person to read.
+#
+# One known cost: `git diff > file.patch` now writes escapes into the patch.
+# Use `\git` or `command git` to bypass the alias when the output must be
+# machine-readable. Git's plumbing is unaffected either way -- rev-parse,
+# branch --show-current and status --porcelain stay plain under color.ui.
+# ---
+if [[ -n ${CLAUDECODE-} ]]; then
+  alias git='git -c color.ui=always'
+  alias ls='eza --hyperlink -alh --icons=auto --git --color=always'
+  alias diff='diff --color=always'
+  alias tree='tree -C'
+fi
+
 # zoxide insists on being the last initialiser; anything sourced after it
 # trips its startup "doctor" warning on every shell.
 eval "$(zoxide init zsh)"
