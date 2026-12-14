@@ -1,0 +1,124 @@
+# Blade Runner for starship.
+#
+# The palette comes from .config/ghostty/themes/blade-runner, with the segment
+# backgrounds tinted per section the way the TokyoNight original does.
+#
+# Built from starship_tokyo_night.toml by substituting hex values only. The
+# format strings carry nerd-font and powerline glyphs, so never retype those
+# lines; run a hex substitution over a copy instead.
+
+"$schema" = 'https://starship.rs/config-schema.json'
+
+format = """
+[░▒▓](#20C8B0)\
+$os\
+[  ](bold bg:#20C8B0 fg:#1A2233)\
+$hostname\
+[](fg:#20C8B0 bg:#101520)\
+[](fg:#101520 bg:#1A2233)\
+$username\
+[](fg:#1A2233 bg:#101520)\
+[](fg:#101520 bg:#2B2335)\
+$shell\
+[](fg:#2B2335 bg:#101520)\
+[](fg:#101520 bg:#132B24)\
+$directory\
+[](fg:#132B24 bg:#101520)\
+[](fg:#101520 bg:#11263A)\
+$git_branch\
+[ ](fg:#1DB6BD bg:#11263A)\
+$git_status\
+[](fg:#11263A bg:#101520)\
+[](fg:#101520 bg:#2A1C2E)\
+$time\
+[](fg:#2A1C2E)\
+\n$character"""
+
+
+[os]
+disabled = false
+style = "fg:#101520 bg:#20C8B0"
+format = "[ $symbol]($style)"
+
+[os.symbols]
+Windows = "󰍲"
+Ubuntu = "󰕈"
+SUSE = ""
+Raspbian = "󰐿"
+Mint = "󰣭"
+Macos = "󰀵"
+Manjaro = ""
+Linux = "󰌽"
+Gentoo = "󰣨"
+Fedora = "󰣛"
+Alpine = ""
+Amazon = ""
+Android = ""
+Arch = "󰣇"
+Artix = "󰣇"
+CentOS = ""
+Debian = "󰣚"
+Redhat = "󱄛"
+RedHatEnterprise = "󱄛"
+NixOS = "󱄅"
+
+[username]
+show_always = true
+style_user = "fg:#20C8B0 bg:#1A2233"
+style_root = "bg:#1A2233 fg:#F2245C"
+format = '[ @$user ]($style)'
+
+[directory]
+style = "fg:#72E7CC bg:#132B24"
+format = "[    $path ]($style)"
+truncation_length = 3
+truncation_symbol = "…/"
+
+[directory.substitutions]
+"Documents" = "󰈙 "
+"Downloads" = " "
+"Music" = " "
+"Pictures" = " "
+
+[git_branch]
+symbol = ""
+style = "bg:#11263A"
+format = '[[ $symbol $branch ](fg:#1DB6BD bg:#11263A)]($style)'
+
+[git_status]
+style = "bg:#11263A"
+format = '[[($all_status$ahead_behind )](fg:#1DB6BD bg:#11263A)]($style)'
+
+[hostname]
+ssh_only = false
+format = '[$hostname ]($style)'
+style = "bold bg:#20C8B0 fg:#1A2233"
+trim_at = '.local'
+disabled = false
+
+[shell]
+disabled = false
+style = "bg:#2B2335"
+bash_indicator = "$"
+zsh_indicator = "zsh"
+format = '[[    $indicator ](fg:#FFD088 bg:#2B2335)]($style)'
+fish_indicator = "fish"
+powershell_indicator = "psh"
+ion_indicator = "ion"
+elvish_indicator = "esh"
+tcsh_indicator = "tsh"
+xonsh_indicator = "xsh"
+cmd_indicator = "cmd"
+nu_indicator = "nu"
+
+[time]
+disabled = false
+time_format = "%R" # Hour:Minute Format
+style = "bg:#2A1C2E"
+format = '[[    $time ](fg:#FF83A8 bg:#2A1C2E)]($style)'
+
+[character]
+disabled = false
+success_symbol = '[I:](bold fg:#20C8B0)'
+error_symbol = '[I:](bold fg:#F2245C)'
+vimcmd_symbol = '[N:](bold fg:#20C8B0)'

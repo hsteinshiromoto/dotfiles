@@ -5,7 +5,8 @@ macos-option-as-alt 					 = true
 font-family                    = JetBrainsMono Nerd Font
 # Note: JetBrainsMonoNL = No Ligatures variant
 # font-family                    = JetBrainsMonoNL Nerd Font
-font-thicken                   = false
+# Upstream recommends this with the Blade Runner bloom shader. Not required.
+font-thicken                   = true
 font-size                      = 14
 # window-inherit-font-size       = true
 font-feature = calt
@@ -18,8 +19,17 @@ link-url                       = true
 macos-titlebar-proxy-icon      = hidden
 # macos-titlebar-style           = tabs
 mouse-hide-while-typing        = true
-theme                          = TokyoNight Night
+# theme                          = TokyoNight Night
+theme                          = blade-runner
 window-vsync                   = true
+
+# Blade Runner neon bloom. The shader only activates on the Blade Runner
+# background (#141A28), so other themes are unaffected. On macOS it needs
+# window-colorspace = display-p3, because the default srgb remaps that colour.
+custom-shader                  = shaders/blade-runner-bloom-h.glsl
+custom-shader                  = shaders/blade-runner-bloom-v.glsl
+custom-shader-animation        = false
+window-colorspace              = display-p3
 
 # Other
 clipboard-paste-protection     = true

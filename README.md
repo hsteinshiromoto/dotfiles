@@ -354,13 +354,42 @@ The source is `atuin threads list --style ndjson` piped through `jq -r '… | @t
 
 The binding opens a window, not a popup like `prefix + a`. A popup closes when its command exits, which would take the resumed session down with it.
 
+## Ghostty
+
+The colour scheme is Blade Runner, from [`alibi85/blade-runner.nvim`](https://github.com/alibi85/blade-runner.nvim). Ghostty is the only thing using it. Neovim and tmux are both on TokyoNight Night, so in practice Blade Runner shows only where nothing else paints over it, which is the window margins and the parts of the screen tmux leaves alone.
+
+`.config/ghostty/themes/blade-runner` holds the palette. `.config/ghostty/shaders/` holds the two bloom shaders. All three files are copied from the theme repository, which generates them, so change the palette upstream rather than editing these copies. The plugin itself is no longer installed in Neovim, so those copies are the only local trace of it.
+
+The bloom shader gives neon accents a halo. It reads the pixels on screen and only paints a glow where it finds the Blade Runner background `#141A28`. That is how it leaves other Ghostty themes alone, and it is also why four separate things can stop it:
+
+- `window-colorspace = display-p3`. Ghostty's default `srgb` shifts `#141A28`, so the shader no longer recognises it.
+- `background-opacity = 1`. A transparent background breaks the same colour test.
+- Truecolor passthrough in tmux, which `.tmux.conf` sets with `terminal-features ",*:RGB"` and the matching `xterm-ghostty` override. Ghostty starts tmux on launch, so without this the exact hex values never arrive.
+- No tmux pane background. `window-style` and `window-active-style` in `.tmux.conf` paint every pane, which replaces `#141A28` before the shader sees it. This condition is currently unmet: both options carry TokyoNight colours, so the shader never fires inside tmux and the glow is effectively off. To meet it, set `window-active-style` to `fg=terminal,bg=terminal`. It must be `terminal` and not `default`, because in a tmux style `default` means inherit `window-style`, which would dim the active pane along with the rest and leave the shader nothing to find.
+
+On a non-Retina display, set `BLOOM_SCALE` to `0.5` at the top of both `.glsl` files. To go back to the flat palette, comment out the `custom-shader` lines in `.config/ghostty/config`. The colours stay the same and only the glow goes.
+
 ## Tmux
 
 Tmux plugins are installed and maintained using TPM. Refer to `.tmux.conf`.
 
+The status bar, panes and copy mode use TokyoNight, hand-copied from `folke/tokyonight.nvim`'s tmux extra rather than sourced from it. The colours live inline in `status-left`, `status-right` and the `window-status-*` formats, where an inline `#[fg=...]` beats `status-style` and `window-status-current-style`, so a theme file cannot recolour the bar on its own.
+
+The format strings contain powerline separator glyphs (U+E0B0 to U+E0B3), which do not show up in most tool output. Edit the hex values in place and never retype those lines, or the separators are lost.
+
 ## ZSH
 
 Zsh plugins are installed using `zgenom`. Refer to `.zshrc`
+
+## Starship
+
+`.config/starship.toml` is a symlink to the active theme, not a file of its own. `STARSHIP_CONFIG` is exported by the nix-managed zsh init and points at that same path, so the link is what selects the theme and switching means re-pointing it:
+
+    ln -sfn starship_blade_runner.toml ~/dotfiles/.config/starship.toml
+
+The variants beside it are `starship_blade_runner.toml`, `starship_tokyo_night.toml` and `starship_gruvbox.toml`. TokyoNight is active, matching tmux and Neovim. Ghostty is on Blade Runner, so the terminal does not match what runs inside it.
+
+Every variant shares one layout and differs only in hex values. The format strings hold nerd-font icons and powerline separators that do not survive being retyped, so build a new variant by running a hex substitution over a copy of an existing one.
 
 ## Favorite Commands
 
