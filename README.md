@@ -365,13 +365,17 @@ The bloom shader gives neon accents a halo. It reads the pixels on screen and on
 - `window-colorspace = display-p3`. Ghostty's default `srgb` shifts `#141A28`, so the shader no longer recognises it.
 - `background-opacity = 1`. A transparent background breaks the same colour test.
 - Truecolor passthrough in tmux, which `.tmux.conf` sets with `terminal-features ",*:RGB"` and the matching `xterm-ghostty` override. Ghostty starts tmux on launch, so without this the exact hex values never arrive.
-- No tmux pane background of its own. `window-style` and `window-active-style` in `.tmux.conf` paint every pane, which replaces `#141A28` before the shader sees it. Leave both unset to inherit the terminal background.
+- No tmux pane background on the active pane. `window-style` and `window-active-style` in `.tmux.conf` paint every pane, which replaces `#141A28` before the shader sees it. `.tmux.conf` therefore sets the active pane to `bg=default`, so it inherits the terminal background and glows. Inactive panes keep a flat `#101520`, which is what makes them read as dim.
 
 On a non-Retina display, set `BLOOM_SCALE` to `0.5` at the top of both `.glsl` files. To go back to the flat palette, comment out the `custom-shader` lines in `.config/ghostty/config`. The colours stay the same and only the glow goes.
 
 ## Tmux
 
 Tmux plugins are installed and maintained using TPM. Refer to `.tmux.conf`.
+
+The status bar, panes, copy mode, menus and the clock use the same Blade Runner palette as Ghostty and Neovim. The colours are written into `.tmux.conf` rather than sourced from a theme file, because the status bar carries its colours inline in `status-left`, `status-right` and the `window-status-*` formats, and an inline `#[fg=...]` beats any style option. The reference values are in `extras/tmux/blade-runner.tmux` in the theme repository; copy a changed palette across by hand.
+
+The format strings contain powerline separator glyphs (U+E0B0 to U+E0B3). Edit the hex values in place and never retype those lines, or the separators are lost.
 
 ## ZSH
 
