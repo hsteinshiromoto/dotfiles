@@ -381,6 +381,16 @@ The format strings contain powerline separator glyphs (U+E0B0 to U+E0B3), which 
 
 Zsh plugins are installed using `zgenom`. Refer to `.zshrc`
 
+## Starship
+
+`.config/starship.toml` is a symlink to the active theme, not a file of its own. starship reads that name and nothing else, since `STARSHIP_CONFIG` is unset, so switching themes means re-pointing the link:
+
+    ln -sfn starship_tokyo_night.toml ~/dotfiles/.config/starship.toml
+
+The variants beside it are `starship_blade_runner.toml`, `starship_tokyo_night.toml` and `starship_gruvbox.toml`. Blade Runner is active, which matches Ghostty. tmux and Neovim are on TokyoNight, so the prompt does not match the panes around it.
+
+Every variant shares one layout and differs only in hex values. The format strings hold nerd-font icons and powerline separators that do not survive being retyped, so build a new variant by running a hex substitution over a copy of an existing one.
+
 ## Favorite Commands
 
 ### Find
