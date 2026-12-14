@@ -365,7 +365,7 @@ The bloom shader gives neon accents a halo. It reads the pixels on screen and on
 - `window-colorspace = display-p3`. Ghostty's default `srgb` shifts `#141A28`, so the shader no longer recognises it.
 - `background-opacity = 1`. A transparent background breaks the same colour test.
 - Truecolor passthrough in tmux, which `.tmux.conf` sets with `terminal-features ",*:RGB"` and the matching `xterm-ghostty` override. Ghostty starts tmux on launch, so without this the exact hex values never arrive.
-- No tmux pane background on the active pane. `window-style` and `window-active-style` in `.tmux.conf` paint every pane, which replaces `#141A28` before the shader sees it. `.tmux.conf` therefore sets the active pane to `bg=default`, so it inherits the terminal background and glows. Inactive panes keep a flat `#101520`, which is what makes them read as dim.
+- No tmux pane background on the active pane. `window-style` and `window-active-style` in `.tmux.conf` paint every pane, which replaces `#141A28` before the shader sees it. `.tmux.conf` therefore sets the active pane to `fg=terminal,bg=terminal`, so it inherits the terminal background and glows. Inactive panes keep a flat `#101520`, which is what makes them read as dim. The value must be `terminal` and not `default`: in a tmux style, `default` means inherit `window-style`, so `bg=default` would dim the active pane along with the rest and the shader would still find nothing.
 
 On a non-Retina display, set `BLOOM_SCALE` to `0.5` at the top of both `.glsl` files. To go back to the flat palette, comment out the `custom-shader` lines in `.config/ghostty/config`. The colours stay the same and only the glow goes.
 
