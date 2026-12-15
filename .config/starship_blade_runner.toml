@@ -15,7 +15,7 @@
 continuation_prompt = '[. ](fg:#FFD088)'
 
 format = """
-$username[ / ](fg:#FFD088)$hostname[ / ](fg:#FFD088)$shell[ / ](fg:#FFD088)$directory$git_branch$git_status[ / ](fg:#FFD088)$time
+$username[ > ](fg:#FFD088)$hostname[ > ](fg:#FFD088)$shell[ > ](fg:#FFD088)$directory$git_branch$git_status[ > ](fg:#FFD088)$time
 $character"""
 
 [os]
@@ -65,11 +65,11 @@ format = '[$path]($style)[$read_only]($read_only_style)'
 symbol = ""
 truncation_symbol = "..."
 style = "fg:#FEF998"
-format = '[ / ](fg:#FFD088)[$symbol$branch]($style)'
+format = '[ > ](fg:#FFD088)[$symbol$branch]($style)'
 
 [git_status]
 style = "fg:#F2245C"
-format = '([ / ](fg:#FFD088)[$all_status$ahead_behind]($style))'
+format = '([ > ](fg:#FFD088)[$all_status$ahead_behind]($style))'
 conflicted = "!!"
 ahead = "^${count}"
 behind = "v${count}"
