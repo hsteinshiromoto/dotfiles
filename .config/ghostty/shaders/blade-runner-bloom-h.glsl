@@ -55,14 +55,15 @@ const vec3 TINTED_SURFS[15] = vec3[15](
 // Glowing Blade Runner halo colors (VS Code linear-light-compensated shadowHex) ordered by RGB hue sector:
 // [0..2] Teal/Green/Cyan, [3] Blue, [4] Purple, [5..7] Yellow/Gold/Amber, [8..9] Coral/Warn, [10..16] Pink/Red/Magenta
 //
-// C_PURPLE is a local addition, not present in the generated upstream file.
-// See the Ghostty section of README.md before regenerating these shaders.
+// C_PURPLE at index 4 and the raised C_BLUE gain are local additions that
+// the upstream generator does not produce. Re-apply them after refreshing
+// this file with: node apply-local-changes.mjs
 const vec3 TOK_HALO[17] = vec3[17](
     vec3(0.39608, 1.00000, 0.73725), // C_TEAL    #72E7CC -> #65FFBC functions / methods / headings (Widest 495)
     vec3(0.17255, 1.00000, 0.63529), // C_GRN     #34BA9A -> #2CFFA2 ANSI green (Widest 495)
     vec3(0.10196, 1.00000, 0.90980), // C_CYN     #1DB6BD -> #1AFFE8 ANSI cyan (Widest 495)
     vec3(0.25882, 0.60000, 1.00000), // C_BLUE    #55A2FF -> #4299FF operators / brackets (Shimmer 460)
-    vec3(0.60000, 0.25098, 1.00000), // C_PURPLE  #A855F7 -> #9940FF directory / violet accent (Widest 495)
+    vec3(0.60000, 0.25098, 1.00000), // C_PURPLE  #A855F7 -> #9940FF folder / violet accent (local addition)
     vec3(1.00000, 0.92157, 0.42745), // C_YELLOW  #FEF998 -> #FFEB6D builtins / booleans / attributes / escapes (Strong 490)
     vec3(1.00000, 0.72157, 0.37255), // C_GOLD    #FFD088 -> #FFB85F types / interfaces (Balanced 470)
     vec3(1.00000, 0.61569, 0.19216), // C_AMBER   #F0B040 -> #FF9D31 ANSI yellow / active line nr (Balanced 470)
@@ -83,7 +84,7 @@ const vec4 TOK_PARM[17] = vec4[17](
     vec4(0.048, 1.40 / (TWO_PI * (9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE)), -0.5 / ((9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE)), 2.42), // C_GRN
     vec4(0.048, 1.40 / (TWO_PI * (9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE)), -0.5 / ((9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE)), 2.42), // C_CYN
     vec4(0.048, 1.21 / (TWO_PI * (9.18 * BLOOM_SCALE) * (9.18 * BLOOM_SCALE)), -0.5 / ((9.18 * BLOOM_SCALE) * (9.18 * BLOOM_SCALE)), 2.78), // C_BLUE (locally raised from Shimmer 460 to Strong 475)
-    vec4(0.048, 1.40 / (TWO_PI * (9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE)), -0.5 / ((9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE)), 2.42), // C_PURPLE
+    vec4(0.048, 1.40 / (TWO_PI * (9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE)), -0.5 / ((9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE)), 2.42), // C_PURPLE (local addition)
     vec4(0.036, 1.21 / (TWO_PI * (9.18 * BLOOM_SCALE) * (9.18 * BLOOM_SCALE)), -0.5 / ((9.18 * BLOOM_SCALE) * (9.18 * BLOOM_SCALE)), 2.78), // C_YELLOW
     vec4(0.045, 0.93 / (TWO_PI * (8.44 * BLOOM_SCALE) * (8.44 * BLOOM_SCALE)), -0.5 / ((8.44 * BLOOM_SCALE) * (8.44 * BLOOM_SCALE)), 2.73), // C_GOLD
     vec4(0.045, 0.93 / (TWO_PI * (8.44 * BLOOM_SCALE) * (8.44 * BLOOM_SCALE)), -0.5 / ((8.44 * BLOOM_SCALE) * (8.44 * BLOOM_SCALE)), 2.73), // C_AMBER
@@ -104,7 +105,7 @@ const float TOK_HGAIN[17] = float[17](
     2.0 * (1.40 / (TWO_PI * (9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE))) * (9.34 / 8.85), // C_GRN
     2.0 * (1.40 / (TWO_PI * (9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE))) * (9.34 / 8.85), // C_CYN
     2.0 * (1.21 / (TWO_PI * (9.18 * BLOOM_SCALE) * (9.18 * BLOOM_SCALE))) * (9.18 / 8.85), // C_BLUE (locally raised from Shimmer 460 to Strong 475)
-    2.0 * (1.40 / (TWO_PI * (9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE))) * (9.34 / 8.85), // C_PURPLE
+    2.0 * (1.40 / (TWO_PI * (9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE))) * (9.34 / 8.85), // C_PURPLE (local addition)
     2.0 * (1.21 / (TWO_PI * (9.18 * BLOOM_SCALE) * (9.18 * BLOOM_SCALE))) * (9.18 / 8.85), // C_YELLOW
     2.0 * (0.93 / (TWO_PI * (8.44 * BLOOM_SCALE) * (8.44 * BLOOM_SCALE))) * (8.44 / 8.85), // C_GOLD
     2.0 * (0.93 / (TWO_PI * (8.44 * BLOOM_SCALE) * (8.44 * BLOOM_SCALE))) * (8.44 / 8.85), // C_AMBER
