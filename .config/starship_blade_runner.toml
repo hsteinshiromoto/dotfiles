@@ -52,7 +52,7 @@ disabled = false
 
 [shell]
 disabled = false
-style = "fg:#FFD088"
+style = "fg:#34BA9A"
 format = '[$indicator]($style)'
 bash_indicator = "bash"
 zsh_indicator = "zsh"
