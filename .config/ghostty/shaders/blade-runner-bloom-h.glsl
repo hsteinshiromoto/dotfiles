@@ -53,12 +53,16 @@ const vec3 TINTED_SURFS[15] = vec3[15](
 );
 
 // Glowing Blade Runner halo colors (VS Code linear-light-compensated shadowHex) ordered by RGB hue sector:
-// [0..2] Teal/Green/Cyan, [3] Blue, [4..6] Yellow/Gold/Amber, [7..8] Coral/Warn, [9..15] Pink/Red/Magenta
-const vec3 TOK_HALO[16] = vec3[16](
+// [0..2] Teal/Green/Cyan, [3] Blue, [4] Purple, [5..7] Yellow/Gold/Amber, [8..9] Coral/Warn, [10..16] Pink/Red/Magenta
+//
+// C_PURPLE is a local addition, not present in the generated upstream file.
+// See the Ghostty section of README.md before regenerating these shaders.
+const vec3 TOK_HALO[17] = vec3[17](
     vec3(0.39608, 1.00000, 0.73725), // C_TEAL    #72E7CC -> #65FFBC functions / methods / headings (Widest 495)
     vec3(0.17255, 1.00000, 0.63529), // C_GRN     #34BA9A -> #2CFFA2 ANSI green (Widest 495)
     vec3(0.10196, 1.00000, 0.90980), // C_CYN     #1DB6BD -> #1AFFE8 ANSI cyan (Widest 495)
     vec3(0.25882, 0.60000, 1.00000), // C_BLUE    #55A2FF -> #4299FF operators / brackets (Shimmer 460)
+    vec3(0.60000, 0.25098, 1.00000), // C_PURPLE  #A855F7 -> #9940FF directory / violet accent (Widest 495)
     vec3(1.00000, 0.92157, 0.42745), // C_YELLOW  #FEF998 -> #FFEB6D builtins / booleans / attributes / escapes (Strong 490)
     vec3(1.00000, 0.72157, 0.37255), // C_GOLD    #FFD088 -> #FFB85F types / interfaces (Balanced 470)
     vec3(1.00000, 0.61569, 0.19216), // C_AMBER   #F0B040 -> #FF9D31 ANSI yellow / active line nr (Balanced 470)
@@ -74,11 +78,12 @@ const vec3 TOK_HALO[16] = vec3[16](
 );
 
 // Per-token bloom params: x=tol, y=gain/(2*pi*s^2), z=-0.5/s^2, w=moatK (folded at compile time)
-const vec4 TOK_PARM[16] = vec4[16](
+const vec4 TOK_PARM[17] = vec4[17](
     vec4(0.048, 1.40 / (TWO_PI * (9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE)), -0.5 / ((9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE)), 2.42), // C_TEAL
     vec4(0.048, 1.40 / (TWO_PI * (9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE)), -0.5 / ((9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE)), 2.42), // C_GRN
     vec4(0.048, 1.40 / (TWO_PI * (9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE)), -0.5 / ((9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE)), 2.42), // C_CYN
-    vec4(0.048, 0.35 / (TWO_PI * (5.64 * BLOOM_SCALE) * (5.64 * BLOOM_SCALE)), -0.5 / ((5.64 * BLOOM_SCALE) * (5.64 * BLOOM_SCALE)), 0.56), // C_BLUE
+    vec4(0.048, 1.21 / (TWO_PI * (9.18 * BLOOM_SCALE) * (9.18 * BLOOM_SCALE)), -0.5 / ((9.18 * BLOOM_SCALE) * (9.18 * BLOOM_SCALE)), 2.78), // C_BLUE (locally raised from Shimmer 460 to Strong 475)
+    vec4(0.048, 1.40 / (TWO_PI * (9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE)), -0.5 / ((9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE)), 2.42), // C_PURPLE
     vec4(0.036, 1.21 / (TWO_PI * (9.18 * BLOOM_SCALE) * (9.18 * BLOOM_SCALE)), -0.5 / ((9.18 * BLOOM_SCALE) * (9.18 * BLOOM_SCALE)), 2.78), // C_YELLOW
     vec4(0.045, 0.93 / (TWO_PI * (8.44 * BLOOM_SCALE) * (8.44 * BLOOM_SCALE)), -0.5 / ((8.44 * BLOOM_SCALE) * (8.44 * BLOOM_SCALE)), 2.73), // C_GOLD
     vec4(0.045, 0.93 / (TWO_PI * (8.44 * BLOOM_SCALE) * (8.44 * BLOOM_SCALE)), -0.5 / ((8.44 * BLOOM_SCALE) * (8.44 * BLOOM_SCALE)), 2.73), // C_AMBER
@@ -94,11 +99,12 @@ const vec4 TOK_PARM[16] = vec4[16](
 );
 
 // Precomputed horizontal pass weight: 2 * gain/(2*pi*s^2) * (s / SIGMA_V), folded at compile time
-const float TOK_HGAIN[16] = float[16](
+const float TOK_HGAIN[17] = float[17](
     2.0 * (1.40 / (TWO_PI * (9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE))) * (9.34 / 8.85), // C_TEAL
     2.0 * (1.40 / (TWO_PI * (9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE))) * (9.34 / 8.85), // C_GRN
     2.0 * (1.40 / (TWO_PI * (9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE))) * (9.34 / 8.85), // C_CYN
-    2.0 * (0.35 / (TWO_PI * (5.64 * BLOOM_SCALE) * (5.64 * BLOOM_SCALE))) * (5.64 / 8.85), // C_BLUE
+    2.0 * (1.21 / (TWO_PI * (9.18 * BLOOM_SCALE) * (9.18 * BLOOM_SCALE))) * (9.18 / 8.85), // C_BLUE (locally raised from Shimmer 460 to Strong 475)
+    2.0 * (1.40 / (TWO_PI * (9.34 * BLOOM_SCALE) * (9.34 * BLOOM_SCALE))) * (9.34 / 8.85), // C_PURPLE
     2.0 * (1.21 / (TWO_PI * (9.18 * BLOOM_SCALE) * (9.18 * BLOOM_SCALE))) * (9.18 / 8.85), // C_YELLOW
     2.0 * (0.93 / (TWO_PI * (8.44 * BLOOM_SCALE) * (8.44 * BLOOM_SCALE))) * (8.44 / 8.85), // C_GOLD
     2.0 * (0.93 / (TWO_PI * (8.44 * BLOOM_SCALE) * (8.44 * BLOOM_SCALE))) * (8.44 / 8.85), // C_AMBER
@@ -114,11 +120,12 @@ const float TOK_HGAIN[16] = float[16](
 );
 
 // Precomputed ray vectors (tgt - bg) and inverse squared length (zero runtime divisions)
-const vec4 DS0[16] = vec4[16](
+const vec4 DS0[17] = vec4[17](
     vec4(0.368627, 0.803922, 0.643137, 0.836259),
     vec4(0.125490, 0.627451, 0.447059, 1.641217),
     vec4(0.035294, 0.611765, 0.584314, 1.394847),
     vec4(0.254902, 0.533333, 0.843137, 0.943129),
+    vec4(0.580394, 0.231373, 0.811767, 0.952965),
     vec4(0.917647, 0.874510, 0.439216, 0.555632),
     vec4(0.921569, 0.713725, 0.376471, 0.666479),
     vec4(0.862745, 0.588235, 0.094118, 0.909746),
@@ -132,11 +139,12 @@ const vec4 DS0[16] = vec4[16](
     vec4(0.921569, 0.054902, 0.282353, 1.072931),
     vec4(0.921569, -0.101961, 0.094118, 1.151354)
 );
-const vec4 DL0[16] = vec4[16](
+const vec4 DL0[17] = vec4[17](
     vec4(0.193710, 0.810227, 0.615394, 0.932226),
     vec4(0.035433, 0.521646, 0.340115, 2.570377),
     vec4(0.006782, 0.499008, 0.524737, 1.906928),
     vec4(0.104960, 0.393203, 0.975394, 0.895240),
+    vec4(0.427897, 0.100715, 0.913634, 0.972794),
     vec4(0.986021, 0.943099, 0.330704, 0.507347),
     vec4(0.993849, 0.654948, 0.259839, 0.673760),
     vec4(0.879662, 0.465975, 0.038385, 1.007648),
@@ -150,11 +158,12 @@ const vec4 DL0[16] = vec4[16](
     vec4(0.993849, 0.014210, 0.168304, 0.983997),
     vec4(0.993849, -0.010396, 0.038385, 1.010799)
 );
-const vec4 DS1[16] = vec4[16](
+const vec4 DS1[17] = vec4[17](
     vec4(0.341176, 0.768627, 0.592157, 0.945323),
     vec4(0.098039, 0.592157, 0.396078, 1.933714),
     vec4(0.007843, 0.576471, 0.533333, 1.621207),
     vec4(0.227451, 0.498039, 0.792157, 1.078412),
+    vec4(0.552944, 0.196083, 0.760787, 1.083432),
     vec4(0.890196, 0.839216, 0.388235, 0.606996),
     vec4(0.894118, 0.678431, 0.325490, 0.732247),
     vec4(0.835294, 0.552941, 0.043137, 0.994707),
@@ -168,11 +177,12 @@ const vec4 DS1[16] = vec4[16](
     vec4(0.894118, 0.019608, 0.231373, 1.171833),
     vec4(0.894118, -0.137255, 0.043137, 1.219295)
 );
-const vec4 DL1[16] = vec4[16](
+const vec4 DL1[17] = vec4[17](
     vec4(0.188651, 0.801784, 0.596801, 0.966540),
     vec4(0.030373, 0.513203, 0.321522, 2.719785),
     vec4(0.001722, 0.490565, 0.506144, 2.012726),
     vec4(0.099900, 0.384760, 0.956801, 0.931542),
+    vec4(0.422838, 0.092274, 0.895042, 1.011730),
     vec4(0.980961, 0.934656, 0.312111, 0.517256),
     vec4(0.988789, 0.646505, 0.241246, 0.687818),
     vec4(0.874602, 0.457532, 0.019792, 1.026003),
@@ -186,11 +196,12 @@ const vec4 DL1[16] = vec4[16](
     vec4(0.988789, 0.005767, 0.149712, 0.999850),
     vec4(0.988789, -0.018839, 0.019792, 1.022024)
 );
-const vec4 DLIN0[16] = vec4[16](
+const vec4 DLIN0[17] = vec4[17](
     vec4(0.161274, 0.788773, 0.582608, 1.012551),
     vec4(0.027344, 0.480691, 0.301924, 3.096265),
     vec4(0.005291, 0.457454, 0.487662, 2.236603),
     vec4(0.083846, 0.350977, 0.978781, 0.918926),
+    vec4(0.384577, 0.080512, 0.908892, 1.019923),
     vec4(0.984107, 0.936977, 0.292770, 0.517570),
     vec4(0.993005, 0.620427, 0.224982, 0.703430),
     vec4(0.864372, 0.423824, 0.030050, 1.077972),
@@ -204,11 +215,12 @@ const vec4 DLIN0[16] = vec4[16](
     vec4(0.993005, 0.010889, 0.140810, 0.994032),
     vec4(0.993005, -0.010330, 0.030050, 1.013102)
 );
-const vec4 DLIN1[16] = vec4[16](
+const vec4 DLIN1[17] = vec4[17](
     vec4(0.157309, 0.782295, 0.568226, 1.042087),
     vec4(0.023380, 0.474213, 0.287542, 3.245643),
     vec4(0.001326, 0.450976, 0.473280, 2.339863),
     vec4(0.079882, 0.344499, 0.964399, 0.947754),
+    vec4(0.380612, 0.074035, 0.894510, 1.052084),
     vec4(0.980142, 0.930499, 0.278387, 0.525208),
     vec4(0.989040, 0.613950, 0.210600, 0.714548),
     vec4(0.860407, 0.417346, 0.015668, 1.093226),
@@ -312,18 +324,18 @@ int classifyPixel(vec3 col, out float outCov, out bool outBg1) {
     int k0, k1;
     if (d0.b > d0.r && d0.b > d0.g) {
         k0 = (d0.b > d0.g + 0.018 && d0.b > 0.08) ? 3 : 2;
-        k1 = 4;
+        k1 = 5;
     } else if (d0.g >= d0.r - 0.015) {
         bool pureTeal = (d0.g > d0.r + 0.015 && d0.r < 0.65 * d0.g);
         k0 = 0;
-        k1 = pureTeal ? 3 : 5;
+        k1 = pureTeal ? 3 : 6;
     } else if (d0.g > d0.b + 0.01) {
-        if (d0.r > 0.18 && d0.g > 0.56 * d0.r)      { k0 = 4; k1 = 7; }
-        else if (d0.r > 0.18 && d0.g < 0.50 * d0.r) { k0 = 7; k1 = 9; }
-        else                                         { k0 = 4; k1 = 9; }
+        if (d0.r > 0.18 && d0.g > 0.56 * d0.r)      { k0 = 5; k1 = 8; }
+        else if (d0.r > 0.18 && d0.g < 0.50 * d0.r) { k0 = 8; k1 = 10; }
+        else                                         { k0 = 5; k1 = 10; }
     } else {
-        k0 = (d0.g < d0.b - 0.010 && d0.r > 0.12) ? 9 : 7;
-        k1 = 16;
+        k0 = (d0.g < d0.b - 0.010 && d0.r > 0.12) ? 10 : 8;
+        k1 = 17;
     }
 
     vec3 colSq = col * col;

@@ -5,8 +5,22 @@
 # classifies each glyph against the terminal background (#141A28), and text
 # on a segment background is measured against the wrong base, so it does not glow.
 # Every colour must stay on this list, because the shader only blooms these:
-# #72E7CC #34BA9A #1DB6BD #FEF998 #FFD088 #F0B040 #EB4614 #FF876D
-# #FF83A8 #FF5266 #F2245C #FF2870 #FF0040 (#55A2FF shimmers only, do not use).
+# #72E7CC #34BA9A #1DB6BD #55A2FF #A855F7 #FEF998 #FFD088 #F0B040
+# #EB4614 #FF876D #FF83A8 #FF5266 #F2245C #FF2870 #FF0040
+#
+# #A855F7 is a local addition to the shader, not part of the upstream palette.
+# The generated shaders shipped no purple at all, and no purple could glow,
+# because every blue-dominant colour was routed to the single #55A2FF ray.
+# A C_PURPLE ray was added at index 4 of both .glsl files to make this one
+# work. Read the Ghostty section of README.md before regenerating them.
+#
+# #55A2FF was the weakest of the fifteen. Upstream gives it gain 0.35 and
+# sigma 5.64 against 1.21 and 9.18 for most of the others, because upstream
+# uses blue for operators and brackets, which are everywhere in code. At that
+# strength it does not read as glowing at all. It is locally raised to the
+# strong tier, which is safe here only because nothing else on screen sits on
+# the blue ray: Neovim and tmux are on TokyoNight, and none of their blues
+# match. Put Neovim back on Blade Runner and this becomes loud.
 # Never use a named colour: Ghostty maps it to a palette entry that does not glow.
 # Keep the file pure ASCII: no icons, no arrows, no powerline glyphs.
 
@@ -31,7 +45,7 @@ format = '[$user]($style)'
 [hostname]
 ssh_only = false
 ssh_symbol = ""
-style = "fg:#1DB6BD"
+style = "fg:#F0B040"
 format = '[$ssh_symbol$hostname]($style)'
 trim_at = '.local'
 disabled = false
@@ -53,7 +67,7 @@ nu_indicator = "nu"
 unknown_indicator = "sh"
 
 [directory]
-style = "fg:#72E7CC"
+style = "fg:#A855F7"
 read_only_style = "fg:#FF0040"
 read_only = " ro"
 home_symbol = "~"
@@ -85,7 +99,7 @@ deleted = "x"
 [time]
 disabled = false
 time_format = "%R"
-style = "fg:#FF2870"
+style = "fg:#55A2FF"
 format = '[$time]($style)'
 
 [character]
