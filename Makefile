@@ -38,6 +38,16 @@ public_keys:
 changelog:
 	git cliff --unreleased --prepend CHANGELOG.md
 
+## Re-apply local changes to the Blade Runner bloom shaders after an upstream refresh
+ghostty-shaders:
+	node .config/ghostty/shaders/apply-local-changes.mjs
+	node .config/ghostty/shaders/glowcheck.mjs
+
+## Check the Blade Runner bloom shaders carry their local changes (exit 1 if not)
+ghostty-shaders-check:
+	node .config/ghostty/shaders/apply-local-changes.mjs --check
+	node .config/ghostty/shaders/glowcheck.mjs
+
 ## Build NeoVim Docker Image
 nvim:
 	docker buildx build -f nvim.Dockerfile -t ghcr.io/hsteinshiromoto/dotfiles.linux/dotfiles.linux:nvim .

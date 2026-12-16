@@ -521,6 +521,92 @@ eval "$(atuin init zsh)"
 # ---
 ZSH_AUTOSUGGEST_STRATEGY=(history)
 
+# ---
+# Colour for Claude Code's shell
+#
+# Claude Code runs every command with stdout on a pipe, so each tool's
+# isatty() check fails and each one turns its own colour off. Measured on
+# 2026-12-14: TERM arrives intact as tmux-256color and NO_COLOR is unset, so
+# neither of those is the cause, and ANSI that does reach the transcript is
+# painted rather than printed literally. The colour is not blocked. It is
+# simply never asked for.
+#
+# These aliases ask for it. CLAUDECODE=1 is set by Claude Code and by nothing
+# else, so an interactive shell, a script and a cron job all keep the
+# behaviour they have today.
+#
+# grep, rg, jq and cat are deliberately absent. Their output is parsed at
+# least as often as it is read, and a colour escape wrapping a line number
+# breaks the next `cut -d:` or `$(...)` that consumes it. Claude passes
+# --color=always to those by hand when the output is for a person to read.
+#
+# One known cost: `git diff > file.patch` now writes escapes into the patch.
+# Use `\git` or `command git` to bypass the alias when the output must be
+# machine-readable. Git's plumbing is unaffected either way -- rev-parse,
+# branch --show-current and status --porcelain stay plain under color.ui.
+# ---
+if [[ -n ${CLAUDECODE-} ]]; then
+  alias git='git -c color.ui=always'
+  alias ls='eza --hyperlink -alh --icons=auto --git --color=always'
+  alias diff='diff --color=always'
+  alias tree='tree -C'
+fi
+
+# ---
+# Keep the command line out of the Blade Runner bloom shader.
+#
+# The shader glows a glyph only when its colour sits on the ray from the
+# terminal background #141A28 toward one of sixteen source colours. The
+# defaults in zsh-syntax-highlighting are ANSI names, and in this palette
+# green, yellow, cyan, magenta and bold red all resolve to source colours, so
+# nearly everything typed bloomed. These replacements were each checked
+# against the shader's own classifier and none of them matches a ray.
+#
+# Before changing one, check the new value. Anything saturated in the teal,
+# yellow, coral or pink families is likely to land back on a ray. Muted and
+# blue-leaning colours do not.
+#
+# This block must stay outside the `if ! zgenom saved` branch above, which
+# runs only when the init script is regenerated.
+# ---
+typeset -gA ZSH_HIGHLIGHT_STYLES
+
+# was green: commands, builtins, functions, aliases
+ZSH_HIGHLIGHT_STYLES[arg0]='fg=#8CC9A8'
+ZSH_HIGHLIGHT_STYLES[precommand]='fg=#8CC9A8,underline'
+ZSH_HIGHLIGHT_STYLES[autodirectory]='fg=#8CC9A8,underline'
+ZSH_HIGHLIGHT_STYLES[suffix-alias]='fg=#8CC9A8,underline'
+
+# was yellow: reserved words, quoted strings, redirections
+ZSH_HIGHLIGHT_STYLES[reserved-word]='fg=#D4B483'
+ZSH_HIGHLIGHT_STYLES[single-quoted-argument]='fg=#D4B483'
+ZSH_HIGHLIGHT_STYLES[double-quoted-argument]='fg=#D4B483'
+ZSH_HIGHLIGHT_STYLES[dollar-quoted-argument]='fg=#D4B483'
+ZSH_HIGHLIGHT_STYLES[redirection]='fg=#D4B483'
+
+# was cyan: expansions inside quotes
+ZSH_HIGHLIGHT_STYLES[global-alias]='fg=#84F9FC'
+ZSH_HIGHLIGHT_STYLES[rc-quote]='fg=#84F9FC'
+ZSH_HIGHLIGHT_STYLES[dollar-double-quoted-argument]='fg=#84F9FC'
+ZSH_HIGHLIGHT_STYLES[back-double-quoted-argument]='fg=#84F9FC'
+ZSH_HIGHLIGHT_STYLES[back-dollar-quoted-argument]='fg=#84F9FC'
+
+# was blue: globs and history expansion. Blue was already glow-free; set
+# explicitly so the whole map is in one place.
+ZSH_HIGHLIGHT_STYLES[globbing]='fg=#62C8FF'
+ZSH_HIGHLIGHT_STYLES[history-expansion]='fg=#62C8FF'
+
+# was magenta: substitution delimiters
+ZSH_HIGHLIGHT_STYLES[command-substitution-delimiter]='fg=#B07FD0'
+ZSH_HIGHLIGHT_STYLES[process-substitution-delimiter]='fg=#B07FD0'
+ZSH_HIGHLIGHT_STYLES[back-quoted-argument-delimiter]='fg=#B07FD0'
+
+# was red,bold, which bold-is-bright turned into the coral source colour
+ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=#E0536E,bold'
+
+# was black,bold, which already resolved to this and never glowed
+ZSH_HIGHLIGHT_STYLES[comment]='fg=#606870'
+
 # zoxide insists on being the last initialiser; anything sourced after it
 # trips its startup "doctor" warning on every shell.
 eval "$(zoxide init zsh)"
