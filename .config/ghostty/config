@@ -21,6 +21,11 @@ macos-titlebar-proxy-icon      = hidden
 mouse-hide-while-typing        = true
 # theme                          = TokyoNight Night
 theme                          = blade-runner
+# Selection inverts each cell: the glyph colour becomes the block colour, so
+# the Blade Runner bloom shader haloes it. Overrides the theme, so it must
+# stay after `theme =`.
+selection-foreground           = cell-background
+selection-background           = cell-foreground
 window-vsync                   = true
 
 # Blade Runner neon bloom. The shader only activates on the Blade Runner
