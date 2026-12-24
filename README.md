@@ -356,36 +356,32 @@ The binding opens a window, not a popup like `prefix + a`. A popup closes when i
 
 ## Ghostty
 
-The colour scheme is Blade Runner, from [`alibi85/blade-runner.nvim`](https://github.com/alibi85/blade-runner.nvim). Ghostty is the only thing using it. Neovim and tmux are both on TokyoNight Night, so in practice Blade Runner shows only where nothing else paints over it, which is the window margins and the parts of the screen tmux leaves alone.
+The colour scheme is TokyoNight Night, from the local `.config/ghostty/themes/tokyonight_night` file, so the exact background the bloom shader tests for is pinned in this repository.
 
-`.config/ghostty/themes/blade-runner` holds the palette. `.config/ghostty/shaders/` holds the two bloom shaders. All three files are copied from the theme repository, which generates them, so change the palette upstream rather than editing these copies. The plugin itself is no longer installed in Neovim, so those copies are the only local trace of it.
+`.config/ghostty/shaders/tokyonight-red-bloom-h.glsl` and `.config/ghostty/shaders/tokyonight-red-bloom-v.glsl` are the active bloom shaders. They were generated from the Blade Runner bloom shaders by `.config/ghostty/shaders/make-tokyonight-red.mjs`. The generator is the only place to change them. Run `node make-tokyonight-red.mjs --check` to confirm the files match the generator, and `node tokyonight-red-check.mjs` to run the assert harness. Both commands run from `.config/ghostty/shaders`.
 
-**The two shaders now diverge from upstream, in two ways.** They carry a seventeenth source colour, `C_PURPLE` at index 4, which the generator does not produce. It was added so the prompt's folder segment could be purple and still glow: upstream ships no purple, and no purple can glow without one, because the shader routes every blue-dominant colour to the single `#55A2FF` ray. And `C_BLUE` is raised from upstream's gain 0.35 and sigma 5.64 to 1.21 and 9.18. Upstream keeps blue faint because it colours operators and brackets, which are everywhere in code, but at that strength it does not read as glowing at all. That is safe only while nothing else on screen sits on the blue ray; Neovim and tmux are on TokyoNight and none of their blues match. Regenerating the shaders from the theme repository drops both changes, and the folder and the clock stop glowing.
+The shader gives red and orange glyphs a halo and leaves every other colour alone. It reads the pixels on screen and only activates when it finds a TokyoNight Night background. Four things have to line up for that to work:
 
-That is recoverable rather than something to remember. After refreshing the shaders from upstream, run `make ghostty-shaders`, which re-applies both changes and then prints the resulting source colours. `make ghostty-shaders-check` answers whether they are currently applied and exits non-zero when they are not, so it works in a pre-commit hook or CI.
+- `theme = tokyonight_night`, the local theme file, whose background is `#1a1b26`.
+- `window-colorspace = display-p3` on macOS. Ghostty's default `srgb` shifts `#1a1b26`, so the shader no longer recognises it.
+- tmux `window-active-style 'fg=terminal,bg=terminal'`, so the active pane inherits `#1a1b26`, and `window-style` on `#16161e`, which is the shader's `BG1`. It must be `terminal` and not `default`, because in a tmux style `default` means inherit `window-style`.
+- `custom-shader` on both generated files, `tokyonight-red-bloom-h.glsl` first and `tokyonight-red-bloom-v.glsl` second.
 
-`apply-local-changes.mjs` is idempotent, so running it on already-patched files is a no-op and there is no way to apply the ray twice. It reads the background constants out of the shader rather than carrying its own copy, so an upstream palette change cannot silently produce wrong ray vectors, and it parses the arrays structurally rather than by line number or patch context, so an upstream edit elsewhere in the file does not break it. What it deliberately cannot survive is upstream renaming an array, shifting the hue-sector constants, or adding a source colour of its own: each of those fails an assertion rather than producing a quietly wrong shader. If that happens, read the script's header, which explains what the two changes are and why.
+Truecolor passthrough in tmux also matters: `.tmux.conf` sets `terminal-features ",*:RGB"` and the matching `xterm-ghostty` override, and Ghostty starts tmux on launch. Without it the exact hex values never arrive.
 
-`glowcheck.mjs` beside the shaders answers "will this colour glow", which is not a question you can settle by eye, because the ray spans every brightness along its length and darkening a colour does not take it off one. Run `node glowcheck.mjs '#RRGGBB'`, or with no arguments to list the source colours and their gains. It parses the rays out of `blade-runner-bloom-h.glsl` rather than keeping its own copy, so adding a ray cannot leave it stale, and it refuses to report anything if its controls fail. The hue-sector dispatch is the one thing it duplicates; change those constants in the shader and change `SECTORS` to match.
+The Blade Runner shaders and theme are still here, unmodified. `.config/ghostty/shaders/apply-local-changes.mjs` still owns the two local patches to `blade-runner-bloom-{h,v}.glsl` (the `C_PURPLE` ray and the raised `C_BLUE` gain); run `make ghostty-shaders` after refreshing those upstream copies, and `make ghostty-shaders-check` to confirm they are applied. `glowcheck.mjs` answers "will this colour glow" for the shader named by `GLOWCHECK_SHADER` (default: `blade-runner-bloom-h.glsl`).
 
-Adding a source colour means editing, in both `.glsl` files, every array indexed by token: `TOK_HALO`, `TOK_PARM`, `TOK_HGAIN`, `DS0`, `DL0`, `DS1`, `DL1`, `DLIN0` and `DLIN1`. It also means shifting the hue-sector constants in `classifyPixel`, since inserting at index 4 moves every later token up by one. `MOAT_16` is not one of these: it is a 4 by 4 grid of sample offsets whose size of 16 is a coincidence, and resizing it would corrupt the moat pass.
+Two things make the shaders verifiable. The ray vectors are derived, not free: `DS0[k]` is `SRC[k] - BG0` paired with `1/|d|^2`, `DL0` is the same in gamma-2.0 space, and `DLIN0` is the same in linear space against `BG0_LIN`, so a new row can be computed and checked against an existing one before it is trusted. And the shaders compile: `nix run nixpkgs#glslang -- -S frag --target-env opengl -o $(mktemp -d)/frag.spv <wrapped file>` catches an array whose declared size does not match its contents. It does not catch a wrong hue-sector constant, because that is a runtime index, so check those by reading them. `tokyonight-red-check.mjs` runs this compile check for both generated TokyoNight shaders and fails loudly when the compiler is unavailable.
 
-Two things make this verifiable. The ray vectors are derived, not free: `DS0[k]` is `SRC[k] - BG0` paired with `1/|d|^2`, `DL0` is the same in gamma-2.0 space, and `DLIN0` is the same in linear space against `BG0_LIN`, so a new row can be computed and checked against an existing one before it is trusted. And the shaders compile: `nix run nixpkgs#glslang -- -S frag --target-env opengl <wrapped file>` catches an array whose declared size does not match its contents. It does not catch a wrong hue-sector constant, because that is a runtime index, so check those by reading them.
+To go back to Blade Runner, re-point `theme` at `blade-runner`, re-point both `custom-shader` lines at `blade-runner-bloom-{h,v}.glsl`, and re-point `.config/starship.toml` at `starship_blade_runner.toml`. The Blade Runner files are all still present and unmodified.
 
-The bloom shader gives neon accents a halo. It reads the pixels on screen and only paints a glow where it finds the Blade Runner background `#141A28`. That is how it leaves other Ghostty themes alone, and it is also why four separate things can stop it:
-
-- `window-colorspace = display-p3`. Ghostty's default `srgb` shifts `#141A28`, so the shader no longer recognises it.
-- `background-opacity = 1`. A transparent background breaks the same colour test.
-- Truecolor passthrough in tmux, which `.tmux.conf` sets with `terminal-features ",*:RGB"` and the matching `xterm-ghostty` override. Ghostty starts tmux on launch, so without this the exact hex values never arrive.
-- No tmux pane background on the active pane. `window-style` and `window-active-style` in `.tmux.conf` paint every pane, which replaces `#141A28` before the shader sees it. `window-active-style` is now `fg=terminal,bg=terminal`, which inherits Ghostty's background, so the active pane glows. It must be `terminal` and not `default`, because in a tmux style `default` means inherit `window-style`, which would dim the active pane along with the rest and leave the shader nothing to find. `window-style` stays at a flat `#141622`, so inactive panes are still dim and still do not glow. That is the intended trade: the dim effect marks which pane has focus.
-
-On a non-Retina display, set `BLOOM_SCALE` to `0.5` at the top of both `.glsl` files. To go back to the flat palette, comment out the `custom-shader` lines in `.config/ghostty/config`. The colours stay the same and only the glow goes.
+On a non-Retina display, set `BLOOM_SCALE` to `0.5` at the top of both `.glsl` files. To turn the glow off without changing the palette, comment out the `custom-shader` lines in `.config/ghostty/config`.
 
 ## Tmux
 
 Tmux plugins are installed and maintained using TPM. Refer to `.tmux.conf`.
 
-The status bar, inactive panes and copy mode use TokyoNight, hand-copied from `folke/tokyonight.nvim`'s tmux extra rather than sourced from it. The active pane is the exception: `window-active-style` is `fg=terminal,bg=terminal` so that it inherits Ghostty's background and the Blade Runner bloom shader can key off it. See the Ghostty section above for why. The colours live inline in `status-left`, `status-right` and the `window-status-*` formats, where an inline `#[fg=...]` beats `status-style` and `window-status-current-style`, so a theme file cannot recolour the bar on its own.
+The status bar, inactive panes and copy mode use TokyoNight, hand-copied from `folke/tokyonight.nvim`'s tmux extra rather than sourced from it. The active pane is the exception: `window-active-style` is `fg=terminal,bg=terminal` so that it inherits Ghostty's background `#1a1b26`, which the bloom shader keys off as `BG0`. `window-style` is `#16161e`, which the shader classifies as `BG1`, so glyphs in inactive panes, the status bar and popups still match. See the Ghostty section above for why. The colours live inline in `status-left`, `status-right` and the `window-status-*` formats, where an inline `#[fg=...]` beats `status-style` and `window-status-current-style`, so a theme file cannot recolour the bar on its own.
 
 The format strings contain powerline separator glyphs (U+E0B0 to U+E0B3), which do not show up in most tool output. Edit the hex values in place and never retype those lines, or the separators are lost.
 
@@ -401,9 +397,9 @@ Two traps if you edit that block. A dim colour is not a safe colour: the shader 
 
 `.config/starship.toml` is a symlink to the active theme, not a file of its own. `STARSHIP_CONFIG` is exported by the nix-managed zsh init and points at that same path, so the link is what selects the theme and switching means re-pointing it:
 
-    ln -sfn starship_blade_runner.toml ~/dotfiles/.config/starship.toml
+    ln -sfn starship_tokyo_night.toml ~/dotfiles/.config/starship.toml
 
-The variants beside it are `starship_blade_runner.toml`, `starship_tokyo_night.toml` and `starship_gruvbox.toml`. Blade Runner is active, matching Ghostty.
+The variants beside it are `starship_blade_runner.toml`, `starship_tokyo_night.toml` and `starship_gruvbox.toml`. TokyoNight is active, matching Ghostty.
 
 TokyoNight and Gruvbox share one layout and differ only in hex values. Their format strings hold nerd-font icons and powerline separators that do not survive being retyped, so build a new variant of those two by running a hex substitution over a copy.
 

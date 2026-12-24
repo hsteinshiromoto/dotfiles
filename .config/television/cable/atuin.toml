@@ -10,7 +10,7 @@ requirements = ["atuin", "sesh", "tr"]
 # The braces belong to atuin: television templates display, preview and actions,
 # never the source command.
 # shortcut: directories that no longer exist are still listed; sesh fails on them. Filter when that bites.
-command = '''atuin search --filter-mode global --format '{directory}\t{command}' --print0 --limit 2000 '' | tr '\n\0' ' \n' '''
+command = '''atuin search --filter-mode global --author '$all-user' --format '{directory}\t{command}' --print0 --limit 2000 '' | tr '\n\0' ' \n' '''
 display = "{split:\t:1}  {split:\t:0}"
 output = "{split:\t:0}"
 

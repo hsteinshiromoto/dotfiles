@@ -1,0 +1,21 @@
+# Television channel listing the tmux panes that run Claude Code.
+# The pane title is Claude Code's own summary of what that session is about.
+
+[metadata]
+name = "claude-panes"
+description = "Open Claude Code sessions, by tmux pane, with the topic of each"
+requirements = ["tmux"]
+
+[source]
+command = "tmux list-panes -a -f '#{m:*claude*,#{pane_current_command}}' -F '#{session_name}:#{window_index}.#{pane_index}  #{pane_title}'"
+
+[preview]
+command = "tmux capture-pane -p -t '{split: :0}'"
+
+[keybindings]
+enter = "actions:switch"
+
+[actions.switch]
+description = "Switch to the selected Claude Code pane"
+command = "tmux switch-client -t '{split: :0}'"
+mode = "execute"
